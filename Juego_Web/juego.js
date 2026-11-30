@@ -13,32 +13,57 @@
  */
 
 /**************************************************************
-     * 6. CONTROLES (TECLADO PC + BOTONES TÁCTILES CELULAR)
+     * 6. CONTROLES (TECLADO PC + BOTONES TÁCTILES + JOYSTICK / GAMEPAD)
      **************************************************************/
+    const keyboardState = { left: false, right: false, jump: false, shoot: false };
+    const touchState = { left: false, right: false, jump: false, shoot: false };
+    const gamepadState = { left: false, right: false, jump: false, shoot: false };
+
+    function syncCombinedKeys() {
+      if (typeof keys === 'undefined') return;
+      keys.left = keyboardState.left || touchState.left || gamepadState.left;
+      keys.right = keyboardState.right || touchState.right || gamepadState.right;
+      keys.jump = keyboardState.jump || touchState.jump || gamepadState.jump;
+      keys.shoot = keyboardState.shoot || touchState.shoot || gamepadState.shoot;
+    }
+
+    function resetAllInputs() {
+      keyboardState.left = keyboardState.right = keyboardState.jump = keyboardState.shoot = false;
+      touchState.left = touchState.right = touchState.jump = touchState.shoot = false;
+      gamepadState.left = gamepadState.right = gamepadState.jump = gamepadState.shoot = false;
+      syncCombinedKeys();
+    }
+
+    window.addEventListener('blur', resetAllInputs);
+
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       if (document.querySelector('.modal-overlay.active')) return;
       if (typeof gameState !== 'undefined' && gameState !== 'PLAYING') return;
 
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyboardState.left = true;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keyboardState.right = true;
       if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
-        keys.jump = true;
+        keyboardState.jump = true;
         if (e.code === 'Space') e.preventDefault();
       }
       if (['KeyX', 'KeyZ', 'KeyC', 'KeyF', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) {
         if (!e.repeat) {
-          keys.shoot = true;
+          keyboardState.shoot = true;
+          syncCombinedKeys();
           shootIceBall();
+          return;
         }
       }
+      syncCombinedKeys();
     });
 
     window.addEventListener('keyup', (e) => {
-      if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
-      if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
-      if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) keys.jump = false;
-      if (['KeyX', 'KeyZ', 'KeyC', 'KeyF', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) keys.shoot = false;
+      if (['ArrowLeft', 'KeyA'].includes(e.code)) keyboardState.left = false;
+      if (['ArrowRight', 'KeyD'].includes(e.code)) keyboardState.right = false;
+      if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) keyboardState.jump = false;
+      if (['KeyX', 'KeyZ', 'KeyC', 'KeyF', 'ShiftLeft', 'ShiftRight', 'KeyE'].includes(e.code)) keyboardState.shoot = false;
+      syncCombinedKeys();
     });
 
     function bindTouchButton(btnId, keyName) {
@@ -46,13 +71,15 @@
       if (!btn) return;
       const start = (e) => {
         e.preventDefault();
-        keys[keyName] = true;
+        touchState[keyName] = true;
+        syncCombinedKeys();
         btn.classList.add('active');
         if (keyName === 'shoot') shootIceBall();
       };
       const end = (e) => {
         e.preventDefault();
-        keys[keyName] = false;
+        touchState[keyName] = false;
+        syncCombinedKeys();
         btn.classList.remove('active');
       };
       btn.addEventListener('mousedown', start);
@@ -75,8 +102,9 @@
       }
 
       const setDpadState = (leftActive, rightActive) => {
-        keys.left = leftActive;
-        keys.right = rightActive;
+        touchState.left = leftActive;
+        touchState.right = rightActive;
+        syncCombinedKeys();
         btnLeft.classList.toggle('active', leftActive);
         btnRight.classList.toggle('active', rightActive);
       };
@@ -113,8 +141,8 @@
       btnLeft.addEventListener('mousedown', (e) => { e.preventDefault(); setDpadState(true, false); });
       btnRight.addEventListener('mousedown', (e) => { e.preventDefault(); setDpadState(false, true); });
       ['mouseup', 'mouseleave'].forEach(ev => {
-        btnLeft.addEventListener(ev, () => { if (keys.left) setDpadState(false, keys.right); });
-        btnRight.addEventListener(ev, () => { if (keys.right) setDpadState(keys.left, false); });
+        btnLeft.addEventListener(ev, () => { if (touchState.left) setDpadState(false, touchState.right); });
+        btnRight.addEventListener(ev, () => { if (touchState.right) setDpadState(touchState.left, false); });
       });
     })();
 
@@ -510,15 +538,16 @@
       if (document.querySelector('.modal-overlay.active')) return;
 
       gameState = 'PAUSED';
-      if (typeof keys !== 'undefined') {
-        keys.left = false;
-        keys.right = false;
-        keys.jump = false;
-        keys.shoot = false;
-      }
+      resetAllInputs();
       if (typeof BGM !== 'undefined' && BGM.stop) BGM.stop();
       if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
-      if (pauseModal) pauseModal.classList.add('active');
+      if (pauseModal) {
+        pauseModal.classList.add('active');
+        setTimeout(() => {
+          const btnResume = document.getElementById('btnResumeGame');
+          if (btnResume) btnResume.focus();
+        }, 40);
+      }
     }
 
     function resumeGame() {
@@ -1096,7 +1125,37 @@
       const activeModal = activeModals.length ? activeModals[activeModals.length - 1] : null;
       if (activeModal) {
         if (activeModal.id === 'pauseModal') {
-          if (e.key === 'Escape' || e.code === 'Escape' || e.code === 'KeyP' || e.key === 'Enter' || e.code === 'Enter') {
+          const pauseBtns = [
+            document.getElementById('btnResumeGame'),
+            document.getElementById('btnPauseRestart'),
+            document.getElementById('btnPauseHome')
+          ].filter(Boolean);
+          if (e.key === 'ArrowDown' || e.code === 'KeyS') {
+            e.preventDefault();
+            const idx = pauseBtns.indexOf(document.activeElement);
+            const next = pauseBtns[(idx + 1 + pauseBtns.length) % pauseBtns.length];
+            if (next) next.focus();
+            if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
+            return;
+          }
+          if (e.key === 'ArrowUp' || e.code === 'KeyW') {
+            e.preventDefault();
+            const idx = pauseBtns.indexOf(document.activeElement);
+            const prev = pauseBtns[(idx <= 0 ? pauseBtns.length - 1 : idx - 1)];
+            if (prev) prev.focus();
+            if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
+            return;
+          }
+          if (e.key === 'Enter' || e.code === 'Enter') {
+            e.preventDefault();
+            if (pauseBtns.includes(document.activeElement)) {
+              document.activeElement.click();
+            } else {
+              resumeGame();
+            }
+            return;
+          }
+          if (e.key === 'Escape' || e.code === 'Escape' || e.code === 'KeyP') {
             e.preventDefault();
             resumeGame();
           }
@@ -1109,6 +1168,9 @@
 
         if (e.key === 'Escape' || e.code === 'Escape') {
           e.preventDefault();
+          if (typeof window.cancelGamepadRemap === 'function' && window.cancelGamepadRemap()) {
+            return;
+          }
           activeModal.classList.remove('active');
           if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
           updateMenuSelection(currentTitleMenuIdx, false);
@@ -1599,6 +1661,730 @@
       if (isIosDevice && !isAlreadyInstalled()) {
         showInstallUi();
       }
+    })();
+
+    // ============================================================
+    // 10. SOPORTE COMPLETO DE JOYSTICK / GAMEPAD (HTML5 GAMEPAD API)
+    // Compatible con Xbox, PlayStation, Switch, Bluetooth, USB Genéricos
+    // (DirectInput / PS2-USB) y Palancas Arcade (Zero-Delay / DragonRise)
+    // ============================================================
+    (function initGamepadSupport() {
+      const GP_STORAGE_KEY = 'malvinas_gamepad_map_v1';
+      const AXIS_DEADZONE = 0.28;
+      const AXIS_MENU_THRESHOLD = 0.48;
+      const AXIS_JUMP_THRESHOLD = 0.72;
+      const BTN_THRESHOLD = 0.35;
+
+      let customMap = { jump: null, shoot: null, pause: null };
+      try {
+        const saved = JSON.parse(localStorage.getItem(GP_STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          ['jump', 'shoot', 'pause'].forEach((k) => {
+            if (typeof saved[k] === 'number' && Number.isInteger(saved[k]) && saved[k] >= 0) {
+              customMap[k] = saved[k];
+            }
+          });
+        }
+      } catch (e) {}
+
+      function saveCustomMap() {
+        try {
+          localStorage.setItem(GP_STORAGE_KEY, JSON.stringify(customMap));
+        } catch (e) {}
+      }
+
+      const gpMetaByKey = new Map();
+      let knownGamepadKeys = new Set();
+      let capturingAction = null;
+      let captureInitialPressed = new Set();
+      let menuActionCooldownUntil = 0;
+      let lastPressedBtnLabel = '';
+
+      const prevGp = {
+        left: false,
+        right: false,
+        up: false,
+        down: false,
+        jump: false,
+        shoot: false,
+        pause: false,
+        confirm: false,
+        back: false
+      };
+
+      const navRepeat = { dir: null, nextAt: 0 };
+
+      // Elementos de UI de Joystick
+      const quickGamepadBadge = document.getElementById('quickGamepadBadge');
+      const gpStatusDot = document.getElementById('gpStatusDot');
+      const gpStatusText = document.getElementById('gpStatusText');
+      const gpLastInputEl = document.getElementById('gpLastInput');
+      const gpTestEls = {
+        left: document.getElementById('gpTestLeft'),
+        right: document.getElementById('gpTestRight'),
+        jump: document.getElementById('gpTestJump'),
+        shoot: document.getElementById('gpTestShoot'),
+        pause: document.getElementById('gpTestPause')
+      };
+      const gpBindLabels = {
+        jump: document.getElementById('gpBindJumpLabel'),
+        shoot: document.getElementById('gpBindShootLabel'),
+        pause: document.getElementById('gpBindPauseLabel')
+      };
+      const gpRemapBtns = {
+        jump: document.getElementById('btnRemapJump'),
+        shoot: document.getElementById('btnRemapShoot'),
+        pause: document.getElementById('btnRemapPause')
+      };
+      const btnResetGamepadMap = document.getElementById('btnResetGamepadMap');
+
+      function isBtnPressed(btn) {
+        if (!btn) return false;
+        if (typeof btn === 'object') {
+          return Boolean(btn.pressed) || (typeof btn.value === 'number' && btn.value > BTN_THRESHOLD);
+        }
+        return btn > BTN_THRESHOLD;
+      }
+
+      function getConnectedGamepads() {
+        const fn = navigator.getGamepads || navigator.webkitGetGamepads;
+        if (!fn) return [];
+        try {
+          const list = fn.call(navigator);
+          if (!list) return [];
+          const active = [];
+          for (let i = 0; i < list.length; i++) {
+            const g = list[i];
+            if (g && g.connected !== false) active.push(g);
+          }
+          return active;
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function formatGamepadName(rawId) {
+        if (!rawId) return 'Joystick USB / Bluetooth';
+        const clean = String(rawId)
+          .replace(/\s*\(STANDARD GAMEPAD.*?\)/gi, '')
+          .replace(/\s*\(Vendor:\s*[0-9a-f]+\s+Product:\s*[0-9a-f]+\)/gi, '')
+          .trim();
+        return clean.length > 42 ? clean.slice(0, 39) + '...' : (clean || 'Joystick Conectado');
+      }
+
+      function formatBtnIndex(idx, isStandard) {
+        if (idx === null || idx === undefined) return 'Auto';
+        if (isStandard) {
+          const stdNames = {
+            0: 'A / ✕ (B0)',
+            1: 'B / ○ (B1)',
+            2: 'X / □ (B2)',
+            3: 'Y / △ (B3)',
+            4: 'LB / L1 (B4)',
+            5: 'RB / R1 (B5)',
+            6: 'LT / L2 (B6)',
+            7: 'RT / R2 (B7)',
+            8: 'Select / Back (B8)',
+            9: 'Start / Options (B9)'
+          };
+          if (stdNames[idx]) return stdNames[idx];
+        }
+        return `Botón ${idx + 1} (B${idx})`;
+      }
+
+      function updateGamepadUi(gamepads, liveState) {
+        const hasGp = gamepads.length > 0;
+        const primary = hasGp ? gamepads[0] : null;
+        const isStandard = Boolean(primary && primary.mapping === 'standard');
+
+        if (quickGamepadBadge) {
+          quickGamepadBadge.style.display = hasGp ? 'flex' : 'none';
+          if (hasGp) {
+            quickGamepadBadge.title = `Joystick conectado: ${formatGamepadName(primary.id)}`;
+          }
+        }
+
+        if (gpStatusDot) {
+          gpStatusDot.classList.toggle('connected', hasGp);
+        }
+        if (gpStatusText) {
+          if (hasGp) {
+            const extra = gamepads.length > 1 ? ` (+${gamepads.length - 1})` : '';
+            gpStatusText.textContent = `Conectado: ${formatGamepadName(primary.id)}${extra}`;
+          } else {
+            gpStatusText.textContent = 'Sin detectar — Conectalo y presioná cualquier botón';
+          }
+        }
+
+        if (gpLastInputEl) {
+          if (capturingAction) {
+            const labels = { jump: 'SALTAR', shoot: 'DISPARAR', pause: 'PAUSA' };
+            gpLastInputEl.textContent = `⏳ Presioná un botón del joystick para "${labels[capturingAction]}" (ESC para cancelar)`;
+            gpLastInputEl.classList.add('capturing');
+          } else {
+            gpLastInputEl.classList.remove('capturing');
+            gpLastInputEl.textContent = hasGp
+              ? (lastPressedBtnLabel || '🎮 Mové la palanca o tocá un botón para probarlo aquí')
+              : '💡 Tip: Si Windows reconoce el joystick, tocá un botón con esta ventana activa.';
+          }
+        }
+
+        if (liveState) {
+          Object.keys(gpTestEls).forEach((k) => {
+            if (gpTestEls[k]) gpTestEls[k].classList.toggle('active', Boolean(liveState[k]));
+          });
+        }
+
+        ['jump', 'shoot', 'pause'].forEach((action) => {
+          const lbl = gpBindLabels[action];
+          const btn = gpRemapBtns[action];
+          if (lbl) {
+            lbl.textContent = customMap[action] !== null
+              ? formatBtnIndex(customMap[action], isStandard)
+              : 'Automático';
+          }
+          if (btn) {
+            const isCap = capturingAction === action;
+            btn.textContent = isCap ? '⏳ Tocá botón...' : 'Cambiar';
+            btn.classList.toggle('btn-yellow', isCap);
+          }
+        });
+      }
+
+      function cancelGamepadRemap() {
+        if (!capturingAction) return false;
+        capturingAction = null;
+        captureInitialPressed.clear();
+        updateGamepadUi(getConnectedGamepads(), null);
+        return true;
+      }
+      window.cancelGamepadRemap = cancelGamepadRemap;
+
+      function startCaptureFor(action) {
+        if (capturingAction === action) {
+          cancelGamepadRemap();
+          return;
+        }
+        const gamepads = getConnectedGamepads();
+        if (gamepads.length === 0) {
+          if (typeof showExperienceToast === 'function') {
+            showExperienceToast('🎮 Conectá tu joystick y presioná cualquier botón primero para detectarlo.', 3800);
+          }
+          return;
+        }
+        capturingAction = action;
+        captureInitialPressed.clear();
+        gamepads.forEach((gp) => {
+          for (let i = 0; i < gp.buttons.length; i++) {
+            if (isBtnPressed(gp.buttons[i])) {
+              captureInitialPressed.add(`${gp.index}:${i}`);
+            }
+          }
+        });
+        updateGamepadUi(gamepads, null);
+      }
+
+      ['jump', 'shoot', 'pause'].forEach((action) => {
+        const btn = gpRemapBtns[action];
+        if (btn) {
+          btn.addEventListener('click', () => startCaptureFor(action));
+        }
+      });
+
+      if (quickGamepadBadge) {
+        quickGamepadBadge.addEventListener('click', () => {
+          if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+          if (configModal) configModal.classList.add('active');
+          updateGamepadUi(getConnectedGamepads(), null);
+        });
+      }
+
+      if (btnResetGamepadMap) {
+        btnResetGamepadMap.addEventListener('click', () => {
+          customMap = { jump: null, shoot: null, pause: null };
+          saveCustomMap();
+          cancelGamepadRemap();
+          if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+          if (typeof showExperienceToast === 'function') {
+            showExperienceToast('🔄 Controles del joystick restaurados a automático.', 3000);
+          }
+          updateGamepadUi(getConnectedGamepads(), null);
+        });
+      }
+
+      function getOrCreateMeta(gp) {
+        const key = `${gp.index}:${gp.id}`;
+        let meta = gpMetaByKey.get(key);
+        if (!meta) {
+          const isStd = gp.mapping === 'standard';
+          const axes = gp.axes || [];
+          const hasPovHat = !isStd && axes.length >= 10 && (axes[9] > 1.2 || axes[9] < -1.2);
+          const hasHat67 = !isStd && axes.length >= 8 && axes.length < 10 &&
+            Math.abs(axes[6] || 0) < 0.15 && Math.abs(axes[7] || 0) < 0.15;
+          meta = { hasPovHat, hasHat67 };
+          gpMetaByKey.set(key, meta);
+        } else if (gp.mapping !== 'standard' && gp.axes && gp.axes.length >= 10) {
+          if (gp.axes[9] > 1.2 || gp.axes[9] < -1.2) {
+            meta.hasPovHat = true;
+          }
+        }
+        return meta;
+      }
+
+      function readSingleGamepad(gp) {
+        const meta = getOrCreateMeta(gp);
+        const axes = gp.axes || [];
+        const buttons = gp.buttons || [];
+        const isStd = gp.mapping === 'standard';
+
+        const ax0 = typeof axes[0] === 'number' ? axes[0] : 0;
+        const ax1 = typeof axes[1] === 'number' ? axes[1] : 0;
+
+        let left = ax0 < -AXIS_DEADZONE;
+        let right = ax0 > AXIS_DEADZONE;
+        let upMenu = ax1 < -AXIS_MENU_THRESHOLD;
+        let downMenu = ax1 > AXIS_MENU_THRESHOLD;
+        let upJump = ax1 < -AXIS_JUMP_THRESHOLD;
+
+        // D-Pad estándar (botones 12-15)
+        if (buttons.length > 15) {
+          if (isBtnPressed(buttons[12])) { upMenu = true; upJump = true; }
+          if (isBtnPressed(buttons[13])) { downMenu = true; }
+          if (isBtnPressed(buttons[14])) { left = true; }
+          if (isBtnPressed(buttons[15])) { right = true; }
+        }
+
+        // D-Pad POV Hat en DirectInput Windows (axes[9]) para joysticks genéricos / PS2-USB
+        if (meta.hasPovHat && axes.length >= 10) {
+          const hat = axes[9];
+          if (typeof hat === 'number' && hat >= -1.05 && hat <= 1.05) {
+            const oct = Math.round(((hat + 1) / 2) * 7);
+            const expected = -1 + oct * (2 / 7);
+            if (Math.abs(hat - expected) < 0.06) {
+              if (oct === 7 || oct === 0 || oct === 1) { upMenu = true; upJump = true; }
+              if (oct === 1 || oct === 2 || oct === 3) { right = true; }
+              if (oct === 3 || oct === 4 || oct === 5) { downMenu = true; }
+              if (oct === 5 || oct === 6 || oct === 7) { left = true; }
+            }
+          }
+        }
+
+        // D-Pad alternativo en ejes 6/7 (algunos adaptadores HID)
+        if (meta.hasHat67 && axes.length >= 8) {
+          if (axes[6] < -0.5) left = true;
+          if (axes[6] > 0.5) right = true;
+          if (axes[7] < -0.5) { upMenu = true; upJump = true; }
+          if (axes[7] > 0.5) downMenu = true;
+        }
+
+        const reserved = new Set(
+          [customMap.jump, customMap.shoot, customMap.pause].filter((v) => v !== null)
+        );
+
+        const defaultJumpBtns = isStd ? [0] : [2, 0];
+        const defaultShootBtns = isStd ? [2, 1, 3, 4, 5, 6, 7] : [3, 1, 4, 5, 6, 7];
+        const defaultPauseBtns = [9, 8];
+
+        const jumpBtns = customMap.jump !== null
+          ? [customMap.jump]
+          : defaultJumpBtns.filter((idx) => !reserved.has(idx));
+        const shootBtns = customMap.shoot !== null
+          ? [customMap.shoot]
+          : defaultShootBtns.filter((idx) => !reserved.has(idx));
+        const pauseBtns = customMap.pause !== null
+          ? [customMap.pause]
+          : defaultPauseBtns.filter((idx) => !reserved.has(idx));
+
+        const anyPressed = (indices) => indices.some((idx) => idx < buttons.length && isBtnPressed(buttons[idx]));
+
+        const jumpBtnPressed = anyPressed(jumpBtns);
+        const shootPressed = anyPressed(shootBtns);
+        const pausePressed = anyPressed(pauseBtns);
+
+        const confirmBtns = isStd ? [0, 9] : [2, 0, 9];
+        if (customMap.jump !== null && !confirmBtns.includes(customMap.jump)) {
+          confirmBtns.push(customMap.jump);
+        }
+        const backBtns = isStd ? [1] : [1, 8];
+
+        const confirmPressed = anyPressed(confirmBtns);
+        const backPressed = anyPressed(backBtns);
+
+        // Registrar último botón presionado para el tester visual
+        for (let i = 0; i < buttons.length; i++) {
+          if (isBtnPressed(buttons[i])) {
+            lastPressedBtnLabel = `🔘 Detectado: ${formatBtnIndex(i, isStd)}`;
+            break;
+          }
+        }
+
+        return {
+          left,
+          right,
+          up: upMenu,
+          down: downMenu,
+          jump: jumpBtnPressed || upJump,
+          shoot: shootPressed,
+          pause: pausePressed,
+          confirm: confirmPressed,
+          back: backPressed
+        };
+      }
+
+      function clearGamepadMovement() {
+        if (gamepadState.left || gamepadState.right || gamepadState.jump || gamepadState.shoot) {
+          gamepadState.left = false;
+          gamepadState.right = false;
+          gamepadState.jump = false;
+          gamepadState.shoot = false;
+          syncCombinedKeys();
+        }
+      }
+
+      function getNavPulse(dir, isHeld, now) {
+        if (!isHeld) {
+          if (navRepeat.dir === dir) {
+            navRepeat.dir = null;
+            navRepeat.nextAt = 0;
+          }
+          return false;
+        }
+        if (!prevGp[dir]) {
+          navRepeat.dir = dir;
+          navRepeat.nextAt = now + 380;
+          return true;
+        }
+        if (navRepeat.dir === dir && now >= navRepeat.nextAt) {
+          navRepeat.nextAt = now + 180;
+          return true;
+        }
+        return false;
+      }
+
+      function cycleFocus(elements, delta) {
+        const list = elements.filter((el) => el && !el.disabled && el.offsetParent !== null);
+        if (!list.length) return;
+        const idx = list.indexOf(document.activeElement);
+        let nextIdx;
+        if (idx === -1) {
+          nextIdx = delta >= 0 ? 0 : list.length - 1;
+        } else {
+          nextIdx = (idx + delta + list.length) % list.length;
+        }
+        list[nextIdx].focus();
+        if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
+      }
+
+      function syncPrevState(s) {
+        prevGp.left = s.left;
+        prevGp.right = s.right;
+        prevGp.up = s.up;
+        prevGp.down = s.down;
+        prevGp.jump = s.jump;
+        prevGp.shoot = s.shoot;
+        prevGp.pause = s.pause;
+        prevGp.confirm = s.confirm;
+        prevGp.back = s.back;
+      }
+
+      function notifyConnectionChanges(gamepads) {
+        const currentKeys = new Set(gamepads.map((g) => `${g.index}:${g.id}`));
+        let changed = false;
+        for (const k of currentKeys) {
+          if (!knownGamepadKeys.has(k)) {
+            changed = true;
+            const gp = gamepads.find((g) => `${g.index}:${g.id}` === k);
+            if (typeof showExperienceToast === 'function') {
+              showExperienceToast(`🎮 ¡Joystick conectado! (${formatGamepadName(gp && gp.id)})`, 3800);
+            }
+          }
+        }
+        for (const k of knownGamepadKeys) {
+          if (!currentKeys.has(k)) {
+            changed = true;
+            gpMetaByKey.delete(k);
+          }
+        }
+        if (changed) {
+          knownGamepadKeys = currentKeys;
+          updateGamepadUi(gamepads, null);
+        }
+      }
+
+      window.addEventListener('gamepadconnected', (e) => {
+        const gamepads = getConnectedGamepads();
+        notifyConnectionChanges(gamepads);
+        if (e && e.gamepad) {
+          getOrCreateMeta(e.gamepad);
+          updateGamepadUi(gamepads, null);
+        }
+      });
+
+      window.addEventListener('gamepaddisconnected', () => {
+        const gamepads = getConnectedGamepads();
+        notifyConnectionChanges(gamepads);
+        if (gamepads.length === 0) {
+          clearGamepadMovement();
+          cancelGamepadRemap();
+          lastPressedBtnLabel = '';
+          if (typeof showExperienceToast === 'function') {
+            showExperienceToast('🎮 Joystick desconectado.', 2800);
+          }
+        }
+        updateGamepadUi(gamepads, null);
+      });
+
+      function pollGamepads(now = performance.now()) {
+        const gamepads = getConnectedGamepads();
+        notifyConnectionChanges(gamepads);
+
+        if (gamepads.length === 0) {
+          clearGamepadMovement();
+          return;
+        }
+
+        // Si el usuario cerró configModal mientras estaba en modo remap, cancelar captura
+        if (capturingAction && (!configModal || !configModal.classList.contains('active'))) {
+          cancelGamepadRemap();
+        }
+
+        // Modo captura de botón para remapeo personalizado
+        if (capturingAction) {
+          clearGamepadMovement();
+          for (const gp of gamepads) {
+            for (let i = 0; i < gp.buttons.length; i++) {
+              const key = `${gp.index}:${i}`;
+              const pressed = isBtnPressed(gp.buttons[i]);
+              if (!pressed) {
+                captureInitialPressed.delete(key);
+              } else if (!captureInitialPressed.has(key)) {
+                customMap[capturingAction] = i;
+                saveCustomMap();
+                const actionNames = { jump: 'Saltar', shoot: 'Disparar', pause: 'Pausa' };
+                lastPressedBtnLabel = `✅ ${actionNames[capturingAction]} asignado a ${formatBtnIndex(i, gp.mapping === 'standard')}`;
+                capturingAction = null;
+                captureInitialPressed.clear();
+                menuActionCooldownUntil = now + 320;
+                if (soundEnabled && typeof SFX !== 'undefined' && SFX.select) SFX.select();
+                updateGamepadUi(gamepads, null);
+                return;
+              }
+            }
+          }
+          return;
+        }
+
+        // Combinar todos los joysticks conectados (evita bloqueos si el slot 0 es un mando virtual)
+        const state = {
+          left: false,
+          right: false,
+          up: false,
+          down: false,
+          jump: false,
+          shoot: false,
+          pause: false,
+          confirm: false,
+          back: false
+        };
+
+        for (const gp of gamepads) {
+          const s = readSingleGamepad(gp);
+          if (s.left) state.left = true;
+          if (s.right) state.right = true;
+          if (s.up) state.up = true;
+          if (s.down) state.down = true;
+          if (s.jump) state.jump = true;
+          if (s.shoot) state.shoot = true;
+          if (s.pause) state.pause = true;
+          if (s.confirm) state.confirm = true;
+          if (s.back) state.back = true;
+        }
+
+        // Actualizar tester visual en vivo si está abierto el modal de Opciones
+        if (configModal && configModal.classList.contains('active')) {
+          updateGamepadUi(gamepads, state);
+        }
+
+        const confirmEdge = state.confirm && !prevGp.confirm && now >= menuActionCooldownUntil;
+        const backEdge = state.back && !prevGp.back && now >= menuActionCooldownUntil;
+        const pauseEdge = state.pause && !prevGp.pause && now >= menuActionCooldownUntil;
+        const shootEdge = state.shoot && !prevGp.shoot;
+
+        const upPulse = getNavPulse('up', state.up, now);
+        const downPulse = getNavPulse('down', state.down, now);
+        const leftPulse = getNavPulse('left', state.left, now);
+        const rightPulse = getNavPulse('right', state.right, now);
+
+        // 1. Aviso de orientación en celular con mando Bluetooth
+        if (orientationOverlay && orientationOverlay.style.display === 'flex') {
+          clearGamepadMovement();
+          if (confirmEdge || backEdge) {
+            menuActionCooldownUntil = now + 260;
+            if (btnDismissOrientation) btnDismissOrientation.click();
+          }
+          syncPrevState(state);
+          return;
+        }
+
+        // 2. Modales activos (Pausa, Opciones, Ranking, Fin de Partida, etc.)
+        const activeModals = document.querySelectorAll('.modal-overlay.active');
+        const activeModal = activeModals.length ? activeModals[activeModals.length - 1] : null;
+        if (activeModal) {
+          clearGamepadMovement();
+
+          if (activeModal.id === 'pauseModal') {
+            const pauseBtns = [
+              document.getElementById('btnResumeGame'),
+              document.getElementById('btnPauseRestart'),
+              document.getElementById('btnPauseHome')
+            ];
+            if (pauseEdge || backEdge) {
+              menuActionCooldownUntil = now + 260;
+              resumeGame();
+            } else if (downPulse) {
+              cycleFocus(pauseBtns, 1);
+            } else if (upPulse) {
+              cycleFocus(pauseBtns, -1);
+            } else if (confirmEdge) {
+              menuActionCooldownUntil = now + 260;
+              if (pauseBtns.includes(document.activeElement)) {
+                document.activeElement.click();
+              } else {
+                resumeGame();
+              }
+            }
+            syncPrevState(state);
+            return;
+          }
+
+          if (activeModal.id === 'configModal') {
+            const cfgBtns = Array.from(activeModal.querySelectorAll('button'));
+            if (backEdge || pauseEdge) {
+              menuActionCooldownUntil = now + 260;
+              activeModal.classList.remove('active');
+              if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+              updateMenuSelection(currentTitleMenuIdx, false);
+            } else if (downPulse || rightPulse) {
+              cycleFocus(cfgBtns, 1);
+            } else if (upPulse || leftPulse) {
+              cycleFocus(cfgBtns, -1);
+            } else if (confirmEdge) {
+              menuActionCooldownUntil = now + 260;
+              if (cfgBtns.includes(document.activeElement)) {
+                document.activeElement.click();
+              } else if (closeConfigBtn) {
+                closeConfigBtn.click();
+              }
+            }
+            syncPrevState(state);
+            return;
+          }
+
+          if (activeModal.id === 'registerModal') {
+            const regBtns = [
+              document.getElementById('closeRegisterBtn'),
+              document.getElementById('btnSaveScore'),
+              document.getElementById('btnEndHome')
+            ];
+            if (backEdge) {
+              menuActionCooldownUntil = now + 280;
+              restartFullGame();
+            } else if (rightPulse || downPulse) {
+              cycleFocus(regBtns, 1);
+            } else if (leftPulse || upPulse) {
+              cycleFocus(regBtns, -1);
+            } else if (confirmEdge) {
+              menuActionCooldownUntil = now + 280;
+              if (regBtns.includes(document.activeElement)) {
+                document.activeElement.click();
+              } else {
+                restartFullGame();
+              }
+            }
+            syncPrevState(state);
+            return;
+          }
+
+          // Otros modales (Ranking, QR, iOS, Admin)
+          if (backEdge || pauseEdge) {
+            menuActionCooldownUntil = now + 260;
+            activeModal.classList.remove('active');
+            if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+            updateMenuSelection(currentTitleMenuIdx, false);
+          } else if (confirmEdge) {
+            menuActionCooldownUntil = now + 260;
+            const closeBtn = activeModal.querySelector('#closeRankingBtn, #closeConfigBtn, #btnCloseQrModal, #closeAdminBtn, #btnCloseIosInstall');
+            if (closeBtn) closeBtn.click();
+          }
+          syncPrevState(state);
+          return;
+        }
+
+        // 3. Jugando (Gameplay en vivo)
+        if (arcadeGameScreen && arcadeGameScreen.style.display !== 'none' && typeof gameState !== 'undefined' && gameState === 'PLAYING') {
+          if (pauseEdge) {
+            menuActionCooldownUntil = now + 260;
+            pauseGame();
+            syncPrevState(state);
+            return;
+          }
+
+          gamepadState.left = state.left;
+          gamepadState.right = state.right;
+          gamepadState.jump = state.jump;
+          gamepadState.shoot = state.shoot;
+          syncCombinedKeys();
+
+          if (shootEdge) {
+            shootIceBall();
+          }
+
+          syncPrevState(state);
+          return;
+        }
+
+        // 4. Pantalla de Inicio (Navegación Arcade con Joystick)
+        clearGamepadMovement();
+        if (arcadeTitleScreen && arcadeTitleScreen.style.display !== 'none') {
+          if (downPulse) {
+            if (currentTitleMenuIdx === 0) updateMenuSelection(1, true);
+            else if (currentTitleMenuIdx === 1) updateMenuSelection(2, true);
+            else if (currentTitleMenuIdx === 2) updateMenuSelection(3, true);
+            else if (currentTitleMenuIdx >= 3) updateMenuSelection(0, true);
+          } else if (upPulse) {
+            if (currentTitleMenuIdx === 0) updateMenuSelection(3, true);
+            else if (currentTitleMenuIdx === 1) updateMenuSelection(0, true);
+            else if (currentTitleMenuIdx === 2) updateMenuSelection(1, true);
+            else if (currentTitleMenuIdx >= 3) updateMenuSelection(2, true);
+          } else if (rightPulse) {
+            if (currentTitleMenuIdx < 3) {
+              updateMenuSelection(3, true);
+            } else {
+              const nextIdx = currentTitleMenuIdx < titleMenuItems.length - 1 ? currentTitleMenuIdx + 1 : 3;
+              updateMenuSelection(nextIdx, true);
+            }
+          } else if (leftPulse) {
+            if (currentTitleMenuIdx >= 3) {
+              if (currentTitleMenuIdx === 3) updateMenuSelection(0, true);
+              else updateMenuSelection(currentTitleMenuIdx - 1, true);
+            } else {
+              updateMenuSelection(0, true);
+            }
+          } else if (confirmEdge) {
+            menuActionCooldownUntil = now + 280;
+            const item = titleMenuItems[currentTitleMenuIdx];
+            if (item) {
+              if (soundEnabled && typeof SFX !== 'undefined' && SFX.select) SFX.select();
+              item.action();
+            }
+          }
+        }
+
+        syncPrevState(state);
+      }
+
+      window.pollGamepads = pollGamepads;
+      updateGamepadUi(getConnectedGamepads(), null);
     })();
 
     // INICIAR EN LA PANTALLA DE INICIO ARCADE PIXEL ART

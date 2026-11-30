@@ -3238,6 +3238,10 @@
       lastFrameTime = now;
       frameAccumulator += delta;
 
+      if (typeof window.pollGamepads === 'function') {
+        window.pollGamepads(now);
+      }
+
       while (frameAccumulator >= FIXED_STEP_MS) {
         updateGame();
         frameAccumulator -= FIXED_STEP_MS;

@@ -66,6 +66,7 @@
     <div id="arcadeTitleScreen" class="arcade-pixel-title-view">
       <!-- BARRA SUPERIOR RÁPIDA -->
       <div class="title-top-bar">
+        <button type="button" class="title-quick-btn gamepad-pill-btn" id="quickGamepadBadge" style="display:none;" title="Joystick conectado — Clic para probar o configurar">🎮 Joystick ON</button>
         <button type="button" class="title-quick-btn" id="quickInstallBtn" style="display:none; border-color:#f472b6; color:#f9a8d4;">📲 Instalar App</button>
         <button type="button" class="title-quick-btn" id="quickRankingBtn">🏆 Salón de la Fama</button>
         <button type="button" class="title-quick-btn" id="quickFsBtn">⛶ Pantalla Completa</button>
@@ -233,13 +234,47 @@
           </div>
         </div>
 
-        <!-- Teclas -->
+        <!-- Joystick / Gamepad (Detección, Tester en Vivo y Remapeo) -->
+        <div class="gamepad-config-card">
+          <div class="gamepad-config-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="gp-status-dot" id="gpStatusDot"></span>
+              <strong style="color:#4ade80;">🎮 Joystick / Gamepad</strong>
+            </div>
+            <button type="button" class="btn gp-mini-btn" id="btnResetGamepadMap" title="Restaurar botones automáticos">🔄 Auto</button>
+          </div>
+          <div class="gp-status-text" id="gpStatusText">Sin detectar — Conectalo y presioná cualquier botón</div>
+          <div class="gp-tester-row" aria-label="Probador en vivo de controles">
+            <span class="gp-test-pill" id="gpTestLeft">◀ IZQ</span>
+            <span class="gp-test-pill" id="gpTestRight">DER ▶</span>
+            <span class="gp-test-pill" id="gpTestJump">▲ SALTAR</span>
+            <span class="gp-test-pill" id="gpTestShoot">❄️ TIRO</span>
+            <span class="gp-test-pill" id="gpTestPause">⏸ PAUSA</span>
+          </div>
+          <div class="gp-last-input" id="gpLastInput">💡 Tip: Si Windows reconoce el joystick, tocá un botón con esta ventana activa.</div>
+          <div class="gp-remap-grid">
+            <div class="gp-remap-item">
+              <span>Saltar: <strong id="gpBindJumpLabel">Automático</strong></span>
+              <button type="button" class="btn btn-cyan gp-mini-btn" id="btnRemapJump">Cambiar</button>
+            </div>
+            <div class="gp-remap-item">
+              <span>Disparar: <strong id="gpBindShootLabel">Automático</strong></span>
+              <button type="button" class="btn btn-pink gp-mini-btn" id="btnRemapShoot">Cambiar</button>
+            </div>
+            <div class="gp-remap-item">
+              <span>Pausa: <strong id="gpBindPauseLabel">Automático</strong></span>
+              <button type="button" class="btn gp-mini-btn" id="btnRemapPause">Cambiar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teclas y Joystick -->
         <div style="background:#0f172a; padding:12px 16px; border-radius:10px; border:1px solid #334155; font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
-          <strong style="color:#38bdf8; display:block; margin-bottom:4px;">⌨️ Controles:</strong>
-          • <strong>Flechas / WASD:</strong> Moverse | <strong>Espacio:</strong> Saltar<br>
-          • <strong>Tecla X / Z / Shift:</strong> Disparar Copos de Nieve (Poder Malvi)<br>
-          • <strong>Tecla ESC / P:</strong> Pausar y reanudar la partida<br>
-          • <strong>Tecla ENTER:</strong> Iniciar juego desde la pantalla de inicio
+          <strong style="color:#38bdf8; display:block; margin-bottom:4px;">⌨️ Teclado &amp; 🎮 Joystick:</strong>
+          • <strong>Moverse:</strong> Flechas / WASD / Stick o Cruceta (D-Pad)<br>
+          • <strong>Saltar:</strong> Espacio / ↑ / W / Botón <strong>A (✕)</strong> o Arriba<br>
+          • <strong>Disparar Copos (Malvi):</strong> X / Z / Shift / Botones <strong>X (□), B (○) o Gatillos</strong><br>
+          • <strong>Pausa / Menús:</strong> ESC / P / Botón <strong>Start</strong> • Confirmar: <strong>Enter / A (✕)</strong>
         </div>
       </div>
 

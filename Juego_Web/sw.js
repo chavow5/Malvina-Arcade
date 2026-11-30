@@ -1,4 +1,4 @@
-const CACHE_NAME = 'malvinas-arcade-v1';
+const CACHE_NAME = 'malvinas-arcade-v2';
 const CORE_ASSETS = [
   '/',
   '/index.html',
