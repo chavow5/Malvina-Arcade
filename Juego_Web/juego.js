@@ -707,14 +707,14 @@
 
       // Poses de Analía durante la carga
       const poses = [
-        'sprites/analia_quieto.png',
-        'sprites/analia_correr_1.png',
-        'sprites/analia_correr_2.png',
-        'sprites/analia_salto.png',
-        'sprites/analia_disparo.png',
-        'sprites/analia_victoria.png',
-        'sprites/analia_correr_1.png',
-        'sprites/analia_victoria.png'
+        'sprites/analia_quieto.png?v=3',
+        'sprites/analia_correr_1.png?v=3',
+        'sprites/analia_correr_2.png?v=3',
+        'sprites/analia_correr_3.png?v=3',
+        'sprites/analia_correr_4.png?v=3',
+        'sprites/analia_salto.png?v=3',
+        'sprites/analia_disparo.png?v=3',
+        'sprites/analia_victoria.png?v=3'
       ];
 
       let poseIdx = 0;

@@ -394,10 +394,12 @@
       idle: new Image(),
       run1: new Image(),
       run2: new Image(),
+      run3: new Image(),
+      run4: new Image(),
       jump: new Image(),
       shoot: new Image(),
       victory: new Image(),
-      loaded: { idle: false, run1: false, run2: false, jump: false, shoot: false, victory: false }
+      loaded: { idle: false, run1: false, run2: false, run3: false, run4: false, jump: false, shoot: false, victory: false }
     };
 
     function loadAnaliaSprite(key, path) {
@@ -406,13 +408,16 @@
       analiaSprites[key].src = path;
     }
 
-    // Carga de poses individuales transparentes en alta definición
-    loadAnaliaSprite('idle', 'sprites/analia_quieto.png');
-    loadAnaliaSprite('run1', 'sprites/analia_correr_1.png');
-    loadAnaliaSprite('run2', 'sprites/analia_correr_2.png');
-    loadAnaliaSprite('jump', 'sprites/analia_salto.png');
-    loadAnaliaSprite('shoot', 'sprites/analia_disparo.png');
-    loadAnaliaSprite('victory', 'sprites/analia_victoria.png');
+    // Carga de poses individuales transparentes en alta definición (ciclo real de 4 pasos)
+    const SPRITE_VER = '?v=3';
+    loadAnaliaSprite('idle', 'sprites/analia_quieto.png' + SPRITE_VER);
+    loadAnaliaSprite('run1', 'sprites/analia_correr_1.png' + SPRITE_VER);
+    loadAnaliaSprite('run2', 'sprites/analia_correr_2.png' + SPRITE_VER);
+    loadAnaliaSprite('run3', 'sprites/analia_correr_3.png' + SPRITE_VER);
+    loadAnaliaSprite('run4', 'sprites/analia_correr_4.png' + SPRITE_VER);
+    loadAnaliaSprite('jump', 'sprites/analia_salto.png' + SPRITE_VER);
+    loadAnaliaSprite('shoot', 'sprites/analia_disparo.png' + SPRITE_VER);
+    loadAnaliaSprite('victory', 'sprites/analia_victoria.png' + SPRITE_VER);
 
     // ============================================================
     // SPRITE OFICIAL DE MALVI (EL CUCURUCHO CON LENTES DE SOL)
@@ -440,14 +445,16 @@
       if (!player.grounded) {
         if (analiaSprites.loaded.jump) return analiaSprites.jump;
       }
-      // Estado 4: Corriendo en el piso (Ciclo de carrera de 2 pasos)
+      // Estado 4: Corriendo en el piso (Ciclo real de 4 pasos sincronizado con la distancia recorrida)
       const isMoving = Math.abs(player.vx) > 0.25;
       if (isMoving && player.grounded) {
-        const step = Math.floor(frameCount / 8) % 2;
-        if (step === 0 && analiaSprites.loaded.run1) return analiaSprites.run1;
-        if (step === 1 && analiaSprites.loaded.run2) return analiaSprites.run2;
-        if (analiaSprites.loaded.run1) return analiaSprites.run1;
-        if (analiaSprites.loaded.run2) return analiaSprites.run2;
+        const runKeys = ['run1', 'run2', 'run3', 'run4'];
+        const step = Math.floor((player.animDist || 0) / 20) % 4;
+        const chosen = runKeys[step];
+        if (analiaSprites.loaded[chosen]) return analiaSprites[chosen];
+        for (const k of runKeys) {
+          if (analiaSprites.loaded[k]) return analiaSprites[k];
+        }
       }
       // Estado 5: Quieto / Idle en reposo
       if (analiaSprites.loaded.idle) return analiaSprites.idle;
@@ -542,7 +549,21 @@
       superTimer: 0,
       superShotsLeft: 0,
       invincibleTimer: 0,
-      shootCooldown: 0
+      shootCooldown: 0,
+      // Física ágil (coyote time + jump buffer) y animación sin rotación brusca
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      prevJumpKey: false,
+      wasGrounded: false,
+      lastAirVy: 0,
+      animDist: 0,
+      scaleX: 1,
+      scaleY: 1,
+      shootRecoil: 0,
+      stepDustTick: 0,
+      // Seguimiento suave de Malvi
+      malviX: 50,
+      malviY: 252
     };
 
     let platforms = [];
@@ -566,6 +587,19 @@
       player.y = 260;
       player.vx = 0;
       player.vy = 0;
+      player.facing = 1;
+      player.coyoteTimer = 0;
+      player.jumpBufferTimer = 0;
+      player.prevJumpKey = false;
+      player.wasGrounded = false;
+      player.lastAirVy = 0;
+      player.animDist = 0;
+      player.scaleX = 1;
+      player.scaleY = 1;
+      player.shootRecoil = 0;
+      player.stepDustTick = 0;
+      player.malviX = player.x + player.w / 2 - 28;
+      player.malviY = player.y + player.h - 54;
 
       if (lvl === 1) {
         // NIVEL 1: Dique Los Sauces & Costanera (Sabor 1: Frutilla a la Reina)
@@ -776,6 +810,22 @@
       return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
     }
 
+    function spawnFootDust(x, y, count = 4, dirBias = 0, spread = 1.6) {
+      for (let i = 0; i < count; i++) {
+        const life = 12 + Math.floor(Math.random() * 8);
+        particles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y - Math.random() * 2.5,
+          vx: dirBias + (Math.random() - 0.5) * spread,
+          vy: -Math.random() * 1.0 - 0.2,
+          color: i % 2 === 0 ? 'rgba(248, 250, 252, 0.85)' : 'rgba(226, 232, 240, 0.7)',
+          r: Math.random() * 2.0 + 1.4,
+          life,
+          maxLife: life
+        });
+      }
+    }
+
     function shootIceBall() {
       const isSuper = player.superMode && player.superShotsLeft > 0;
       // Modo normal: 1 copo de nieve por vez. Súper Modo 1KG: hasta 4 ráfagas locas en poco tiempo!
@@ -783,6 +833,10 @@
       SFX.shoot();
       const normalCooldown = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.cooldownDisparo) ? CONFIG_JUGADOR.cooldownDisparo : 12;
       player.shootCooldown = isSuper ? 10 : normalCooldown;
+      // Sutil empujón visual al disparar (sin rotar el cuerpo)
+      player.shootRecoil = isSuper ? 4.5 : 3.5;
+      player.scaleX = 1.06;
+      player.scaleY = 0.95;
 
       // Copo de nieve principal (mismo daño en ambos modos, más veloz)
       iceBalls.push({
@@ -860,6 +914,10 @@
           player.y = 180;
           player.vx = 0;
           player.vy = -5;
+          player.scaleX = 1;
+          player.scaleY = 1;
+          player.malviX = player.x + player.w / 2 - player.facing * 28;
+          player.malviY = player.y + player.h - 54;
         }
       }
     }
@@ -876,9 +934,16 @@
           player.facing = 1;
           player.x += player.vx;
           player.grounded = true;
+          player.animDist += Math.abs(player.vx);
         } else {
           player.vx = 0;
         }
+        player.scaleX += (1 - player.scaleX) * 0.25;
+        player.scaleY += (1 - player.scaleY) * 0.25;
+        const targetMX = (player.x + player.w / 2) - player.facing * 28;
+        const targetMY = (player.y + player.h - 54) + Math.sin(frameCount * 0.14) * 3.5;
+        player.malviX += (targetMX - player.malviX) * 0.16;
+        player.malviY += (targetMY - player.malviY) * 0.18;
         // Actualizar partículas de confeti
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
@@ -896,23 +961,53 @@
       if (player.invincibleTimer > 0) player.invincibleTimer--;
       if (player.shootCooldown > 0) player.shootCooldown--;
 
-      // Movimiento horizontal
-      if (keys.left) {
-        player.vx = -player.speed;
-        player.facing = -1;
-      } else if (keys.right) {
-        player.vx = player.speed;
-        player.facing = 1;
+      const prevX = player.x;
+      player.wasGrounded = player.grounded;
+
+      // Coyote time (6 frames al salir de un borde) y Jump buffer (6 frames antes de tocar piso)
+      if (player.grounded) {
+        player.coyoteTimer = 6;
+      } else if (player.coyoteTimer > 0) {
+        player.coyoteTimer--;
+      }
+
+      if (keys.jump && !player.prevJumpKey) {
+        player.jumpBufferTimer = 6;
+      } else if (player.jumpBufferTimer > 0) {
+        player.jumpBufferTimer--;
+      }
+      player.prevJumpKey = keys.jump;
+
+      // Movimiento horizontal ágil con arranque rápido y frenado limpio
+      const maxSpeed = player.speed;
+      const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (moveDir !== 0) {
+        player.facing = moveDir;
+        const turningAround = (moveDir === 1 && player.vx < -0.5) || (moveDir === -1 && player.vx > 0.5);
+        const accel = player.grounded ? (turningAround ? 0.95 : 0.72) : 0.55;
+        player.vx += moveDir * accel;
+        if (Math.abs(player.vx) > maxSpeed) player.vx = moveDir * maxSpeed;
+        if (turningAround && player.grounded && frameCount % 3 === 0) {
+          spawnFootDust(player.x + player.w / 2 + moveDir * 6, player.y + player.h, 2, -moveDir * 0.9, 0.8);
+        }
       } else {
-        player.vx *= 0.78;
+        player.vx *= player.grounded ? 0.78 : 0.92;
         if (Math.abs(player.vx) < 0.1) player.vx = 0;
       }
 
-      // Salto
-      if (keys.jump && player.grounded) {
+      // Salto responsivo (coyote time + jump buffer + altura variable)
+      if (player.jumpBufferTimer > 0 && (player.grounded || player.coyoteTimer > 0)) {
         player.vy = player.jumpPower;
         player.grounded = false;
+        player.coyoteTimer = 0;
+        player.jumpBufferTimer = 0;
+        player.scaleX = 0.90;
+        player.scaleY = 1.10;
+        spawnFootDust(player.x + player.w / 2, player.y + player.h, 4, -player.vx * 0.18, 2.0);
         SFX.jump();
+      }
+      if (!keys.jump && player.vy < -4.2) {
+        player.vy *= 0.83;
       }
 
       // Súper Modo: Cuenta regresiva corta (6s / 4 tiros locos), música y estela dorada
@@ -954,15 +1049,30 @@
 
       // Aplicar X y colisionar
       player.x += player.vx;
-      if (player.x < 0) player.x = 0;
+      if (player.x < 0) {
+        player.x = 0;
+        if (player.vx < 0) player.vx = 0;
+      }
+      // En Nivel 3, mientras el Boss siga vivo, no deja pasar la meta (tope sólido, sin textos repetidos)
+      if (currentLevel === 3 && boss && boss.alive && player.x + player.w > goalFlag.x - 4) {
+        player.x = goalFlag.x - player.w - 4;
+        if (player.vx > 0) player.vx = 0;
+      }
 
       const allSolids = [...platforms, ...mysteryBlocks];
       for (const plat of allSolids) {
         if (rectIntersect(player, plat)) {
-          if (player.vx > 0) player.x = plat.x - player.w;
-          else if (player.vx < 0) player.x = plat.x + plat.w;
+          if (player.vx > 0) {
+            player.x = plat.x - player.w;
+            player.vx = 0;
+          } else if (player.vx < 0) {
+            player.x = plat.x + plat.w;
+            player.vx = 0;
+          }
         }
       }
+
+      if (player.vy > 0) player.lastAirVy = player.vy;
 
       // Aplicar Y y colisionar
       player.y += player.vy;
@@ -1061,6 +1171,37 @@
           }
         }
       }
+
+      // Aterrizaje suave (pequeña compresión proporcional en los pies + polvito)
+      if (!player.wasGrounded && player.grounded) {
+        const impact = Math.min(1, Math.max(0.2, (player.lastAirVy - 2.0) / 9.0));
+        player.scaleX = 1 + 0.11 * impact;
+        player.scaleY = 1 - 0.10 * impact;
+        spawnFootDust(player.x + player.w / 2, player.y + player.h, Math.round(3 + impact * 3), 0, 2.3);
+        player.lastAirVy = 0;
+      }
+
+      // Avance real del ciclo de pasos y polvito discreto al correr
+      const actualDx = Math.abs(player.x - prevX);
+      if (player.grounded && actualDx > 0.15) {
+        player.animDist += actualDx;
+        player.stepDustTick += actualDx;
+        if (Math.abs(player.vx) > 2.4 && player.stepDustTick >= 36) {
+          player.stepDustTick = 0;
+          spawnFootDust(player.x + player.w / 2 - player.facing * 8, player.y + player.h, 2, -player.facing * 0.6, 0.7);
+        }
+      }
+
+      // Retorno suave a escala normal y seguimiento elástico de Malvi
+      player.scaleX += (1 - player.scaleX) * 0.25;
+      player.scaleY += (1 - player.scaleY) * 0.25;
+      player.shootRecoil *= 0.72;
+      if (Math.abs(player.shootRecoil) < 0.05) player.shootRecoil = 0;
+
+      const targetMalviX = (player.x + player.w / 2) - player.facing * 28;
+      const targetMalviY = (player.y + player.h - 54) + Math.sin(frameCount * 0.14) * 3.5;
+      player.malviX += (targetMalviX - player.malviX) * 0.16;
+      player.malviY += (targetMalviY - player.malviY) * 0.18;
 
       // Caída al vacío
       if (player.y > GAME_H + 60) {
@@ -1485,6 +1626,8 @@
             player.y = boss.y - player.h - 2;
             player.vy = -10.5;
             player.vx = bounceDir * 3.8;
+            player.scaleX = 0.90;
+            player.scaleY = 1.11;
             if (boss.hitTimer <= 0) {
               boss.hp = Math.max(0, boss.hp - 3);
               boss.hitTimer = 28;
@@ -1570,6 +1713,8 @@
           if (player.vy > 0 && player.y + player.h - player.vy <= en.y + 18) {
             player.y = en.y - player.h - 2;
             player.vy = -8.6;
+            player.scaleX = 0.91;
+            player.scaleY = 1.10;
             const maxHp = en.maxHp || 3;
             const stompDamage = maxHp / 2; // 1.5 HP sobre 3 -> 2 saltos encima lo derrotan (y se combina con los copos!)
             en.hp = Math.max(0, (typeof en.hp === 'number' ? en.hp : maxHp) - stompDamage);
@@ -1619,8 +1764,8 @@
       // Meta: Mástil y Sucursal de Heladería Malvinas
       if (!goalFlag.reached && player.x + player.w >= goalFlag.x) {
         if (currentLevel === 3 && boss && boss.alive) {
-          player.x = goalFlag.x - player.w - 8;
-          addFloatingText('⚠️ ¡Derrotá al Robot Industrial para cruzar la meta!', player.x - 90, player.y - 25, '#ef4444');
+          player.x = goalFlag.x - player.w - 4;
+          if (player.vx > 0) player.vx = 0;
         } else {
           goalFlag.reached = true;
           SFX.win();
@@ -2866,39 +3011,61 @@
         ctx.save();
         const activeSprite = getAnaliaCurrentSprite();
         if (useHdSprite && activeSprite && activeSprite.complete) {
-          // Renderizado animado del Sprite HD de Analía (Full HD, nítido y luminoso)
+          // Renderizado animado del Sprite HD de Analía (4 pasos reales, derecha/izquierda nítido y sin rotación molesta)
           const isMoving = Math.abs(player.vx) > 0.25;
+          const walkPhase = (player.animDist || 0) * 0.157; // sincronizado con los 4 pasos cada 20px
           const bobY = isMoving && player.grounded
-            ? Math.abs(Math.sin(frameCount * 0.42)) * 2.6
-            : Math.sin(frameCount * 0.12) * 1.2;
-          const tilt = !player.grounded ? (player.vy * 0.011) : (isMoving ? Math.sin(frameCount * 0.42) * 0.035 : 0);
+            ? Math.abs(Math.sin(walkPhase)) * 1.8
+            : 0;
+
+          // Sutil respiración anclada a los pies cuando está quieta
+          const idleBreath = (!isMoving && player.grounded) ? Math.sin(frameCount * 0.08) : 0;
+          const finalScaleX = player.scaleX * (1 - idleBreath * 0.01);
+          const finalScaleY = player.scaleY * (1 + idleBreath * 0.016);
 
           const drawH = 74;
           const aspect = (activeSprite.naturalWidth && activeSprite.naturalHeight)
             ? (activeSprite.naturalWidth / activeSprite.naturalHeight)
-            : 0.72;
+            : 0.74;
           const drawW = Math.round(drawH * aspect);
-          const cx = player.x + player.w / 2;
-          const cy = player.y + player.h - drawH / 2 - bobY + 2;
+          const footX = player.x + player.w / 2;
+          const footY = player.y + player.h + 2;
 
-          // Sombra suave de contacto en el suelo para destacar mejor a Analía
+          // Sombra proyectada en la plataforma inferior (se achica suavemente al saltar)
+          let shadowY = null;
           if (player.grounded) {
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+            shadowY = player.y + player.h;
+          } else {
+            let bestY = Infinity;
+            const checkSolids = [...platforms, ...mysteryBlocks];
+            for (const s of checkSolids) {
+              if (footX >= s.x - 10 && footX <= s.x + s.w + 10 && s.y >= player.y + player.h - 4 && s.y < bestY) {
+                bestY = s.y;
+              }
+            }
+            if (bestY < Infinity && (bestY - (player.y + player.h)) < 210) {
+              shadowY = bestY;
+            }
+          }
+          if (shadowY !== null) {
+            const heightAbove = Math.max(0, shadowY - (player.y + player.h));
+            const sScale = Math.max(0.32, 1 - heightAbove / 220);
+            const sAlpha = Math.max(0.08, 0.35 * sScale);
+            ctx.fillStyle = `rgba(15, 23, 42, ${sAlpha.toFixed(3)})`;
             ctx.beginPath();
-            ctx.ellipse(cx, player.y + player.h + 1, 18, 4.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(footX, shadowY + 1, 18 * sScale, 4.5 * sScale, 0, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          ctx.translate(cx, cy);
-          if (player.facing === -1) ctx.scale(-1, 1);
-          ctx.rotate(tilt);
-
-          // 1. DIBUJAR A MALVI DETRÁS DE ANALÍA (separado del hombro para no tapar su silueta)
+          // 1. DIBUJAR A MALVI DETRÁS DE ANALÍA CON SEGUIMIENTO ELÁSTICO SUAVE
           ctx.save();
-          const malviBob = Math.sin(frameCount * 0.16) * 3.5;
-          const malviX = -27;
-          const malviY = -17 + malviBob;
-          ctx.translate(malviX, malviY);
+          const mX = (typeof player.malviX === 'number') ? player.malviX : (footX - player.facing * 28);
+          const mY = (typeof player.malviY === 'number') ? player.malviY : (footY - 56);
+          const malviPop = player.shootCooldown > 0 ? 1.10 : 1.0;
+
+          ctx.translate(mX, mY);
+          if (player.facing === -1) ctx.scale(-malviPop, malviPop);
+          else ctx.scale(malviPop, malviPop);
 
           ctx.shadowColor = player.shootCooldown > 0 ? '#38bdf8' : '#ec4899';
           ctx.shadowBlur = player.shootCooldown > 0 ? 12 : 6;
@@ -2939,8 +3106,12 @@
           ctx.fillRect(Math.cos(sparkAngle + Math.PI) * 10, Math.sin(sparkAngle + Math.PI) * 9, 1.8, 1.8);
           ctx.restore();
 
-          // 2. DIBUJAR A ANALÍA EN PRIMER PLANO CON ALTA CLARIDAD, BRILLO Y CONTORNO LUMINOSO
+          // 2. DIBUJAR A ANALÍA DERECHA, NÍTIDA Y ANCLADA A LOS PIES (sin inclinación/rotación brusca)
           ctx.save();
+          const recoilOffsetX = -player.facing * (player.shootRecoil || 0) * 0.6;
+          ctx.translate(footX + recoilOffsetX, footY - bobY);
+          ctx.scale(player.facing * finalScaleX, finalScaleY);
+
           if (player.superMode) {
             ctx.shadowColor = frameCount % 10 < 5 ? '#f472b6' : '#67e8f9';
             ctx.shadowBlur = IS_MOBILE_RENDER ? 10 : 14;
@@ -2953,7 +3124,7 @@
           }
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(activeSprite, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.drawImage(activeSprite, -drawW / 2, -drawH, drawW, drawH);
           if (!IS_MOBILE_RENDER) ctx.filter = 'none';
           ctx.shadowBlur = 0;
           ctx.restore();
