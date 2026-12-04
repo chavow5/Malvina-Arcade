@@ -670,9 +670,9 @@
     } catch(e) {}
 
     const LEVEL_DATA = {
-      1: { title: 'NIVEL 1', subtitle: 'DIQUE LOS SAUCES & COSTANERA' },
-      2: { title: 'NIVEL 2', subtitle: 'PARQUE DE LA CIUDAD & SUPERDOMO' },
-      3: { title: 'NIVEL 3', subtitle: 'MICROCENTRO & JEFE TRAMONTANA' }
+      1: { title: 'NIVEL 1', subtitle: 'DIQUE LOS SAUCES' },
+      2: { title: 'NIVEL 2', subtitle: 'SUPERDOMO — PARQUE DE LA CIUDAD' },
+      3: { title: 'NIVEL 3', subtitle: 'CENTRO — BATALLA FINAL' }
     };
 
     // Iniciar Juego Oficial con Pantalla de Carga Retro y Poses de Analía (Aplica Pantalla Completa)

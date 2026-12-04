@@ -602,21 +602,25 @@
       player.malviY = player.y + player.h - 54;
 
       if (lvl === 1) {
-        // NIVEL 1: Dique Los Sauces & Costanera (Sabor 1: Frutilla a la Reina)
-        addFloatingText('🍓 ¡NIVEL 1: Dique Los Sauces! Recuperá Frutilla a la Reina', 90, 210, '#f472b6');
+        // NIVEL 1: Dique (Sabor 1: Frutilla a la Reina)
+        addFloatingText('🍓 ¡NIVEL 1: Dique! Recuperá Frutilla a la Reina', 90, 210, '#f472b6');
         addFloatingText('❄️ Presioná [TIRO] o tecla X para disparar el Poder Malvi', 90, 235, '#67e8f9');
 
-        // Costanera de piedra del Dique Los Sauces con saltos estilo Mario (recorrido extendido)
+        // Costanera de piedra del Dique Los Sauces con saltos estilo Mario (+40% más largo con zonas de retorno)
         platforms.push({ x: 0, y: 380, w: 920, h: 70, type: 'ground' });
         platforms.push({ x: 1020, y: 380, w: 760, h: 70, type: 'ground' });
         platforms.push({ x: 1880, y: 380, w: 900, h: 70, type: 'ground' });
-        platforms.push({ x: 2880, y: 380, w: 870, h: 70, type: 'ground' });
+        platforms.push({ x: 2880, y: 380, w: 800, h: 70, type: 'ground' });
+        platforms.push({ x: 3790, y: 380, w: 590, h: 70, type: 'ground' });
+        platforms.push({ x: 4485, y: 380, w: 715, h: 70, type: 'ground' }); // Tramo final con el Quirquincho hasta la meta
 
         // Piedras y rocas naturales de montaña (Dique Los Sauces)
         platforms.push({ x: 420, y: 310, w: 54, h: 70, type: 'pipe' });
         platforms.push({ x: 760, y: 290, w: 54, h: 90, type: 'pipe' });
         platforms.push({ x: 1580, y: 300, w: 54, h: 80, type: 'pipe' });
-        platforms.push({ x: 2390, y: 300, w: 54, h: 80, type: 'pipe' }); // Roca para subir y volverse hacia el rectángulo alto
+        platforms.push({ x: 2390, y: 300, w: 54, h: 80, type: 'pipe' }); // Roca para Retorno #1
+        platforms.push({ x: 3600, y: 295, w: 54, h: 85, type: 'pipe' }); // Roca para Retorno #2
+        platforms.push({ x: 4260, y: 295, w: 54, h: 85, type: 'pipe' }); // Roca para Retorno #3
 
         // Plataformas de ladrillos
         platforms.push({ x: 220, y: 275, w: 40, h: 36, type: 'brick' });
@@ -625,33 +629,63 @@
         platforms.push({ x: 1120, y: 270, w: 120, h: 32, type: 'brick' });
         platforms.push({ x: 1320, y: 195, w: 140, h: 32, type: 'brick' });
 
-        // Zona de retorno: rectángulo alto (x: 2010) inaccesible de izquierda a derecha;
+        // Zona de Retorno #1: rectángulo alto (x: 2010) inaccesible de izquierda a derecha;
         // hay que avanzar a la roca (x: 2390), subir al escalón (x: 2235) y volverse hacia la izquierda
         platforms.push({ x: 2010, y: 175, w: 180, h: 32, type: 'brick' });
         platforms.push({ x: 2235, y: 235, w: 110, h: 32, type: 'brick' });
 
-        // Tramo final extendido hacia la meta
+        // Tramo medio
         platforms.push({ x: 2560, y: 270, w: 120, h: 32, type: 'brick' });
-        platforms.push({ x: 2970, y: 285, w: 110, h: 32, type: 'brick' });
-        platforms.push({ x: 3110, y: 220, w: 110, h: 32, type: 'brick' });
+        platforms.push({ x: 2930, y: 285, w: 100, h: 32, type: 'brick' });
+        platforms.push({ x: 3060, y: 220, w: 100, h: 32, type: 'brick' });
+
+        // Zona de Retorno #2: avanzar a la roca (x: 3600), subir al escalón (x: 3465) y volver hacia la izquierda (x: 3300)
+        platforms.push({ x: 3300, y: 152, w: 120, h: 28, type: 'brick' });
+        platforms.push({ x: 3465, y: 224, w: 90, h: 28, type: 'brick' });
+
+        // Zona de Retorno #3 (extensión +40%): avanzar a la roca (x: 4260), subir (x: 4090) y volver a la terraza alta (x: 3825)
+        platforms.push({ x: 3825, y: 150, w: 190, h: 28, type: 'brick' });
+        platforms.push({ x: 4090, y: 224, w: 115, h: 28, type: 'brick' });
+
+        // Zona de Retorno #4 (recta final con el Quirquincho): subir al escalón (x: 4725) o rebotar en el Quirquincho y volver a la izquierda (x: 4515)
+        platforms.push({ x: 4515, y: 188, w: 160, h: 28, type: 'brick' });
+        platforms.push({ x: 4725, y: 278, w: 90, h: 26, type: 'brick' });
 
         // Bloques [?] Misteriosos (Heladeras Sorpresa — cada uno lanza un premio visible)
         mysteryBlocks.push({ x: 260, y: 275, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
         mysteryBlocks.push({ x: 600, y: 165, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
         mysteryBlocks.push({ x: 1160, y: 165, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
         mysteryBlocks.push({ x: 1680, y: 275, w: 40, h: 36, used: false, reward: 'cone', dropDir: -1, bounce: 0 });
-        mysteryBlocks.push({ x: 2080, y: 74, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 }); // Premio secreto del rectángulo alto
-        mysteryBlocks.push({ x: 3145, y: 120, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
+        mysteryBlocks.push({ x: 2080, y: 74, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 }); // Retorno #1
+        mysteryBlocks.push({ x: 3090, y: 120, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
+        mysteryBlocks.push({ x: 3900, y: 56, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 }); // Retorno #3
+        mysteryBlocks.push({ x: 4575, y: 92, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });    // Retorno #4
 
-        // Cucuruchos recolectables (alineados con cada plataforma y bloque)
+        // Cucuruchos recolectables (muchos más helados y arcos que premian volver atrás)
         const conePositions = [
           [180, 330], [280, 228], [345, 330], [580, 224], [660, 224],
           [850, 330], [970, 265], [1140, 226], [1220, 226], [1355, 150], [1425, 150],
           [1510, 330], [2040, 132], [2160, 132], [2290, 192],
-          [2590, 226], [2650, 226], [2830, 265], [3025, 242], [3128, 178], [3202, 178], [3300, 330]
+          [2590, 226], [2650, 226], [2830, 265], [2980, 242], [3085, 178], [3135, 178],
+          // Retorno #2 (escalón + terraza volviendo a la izquierda)
+          [3490, 182], [3530, 182], [3322, 110], [3360, 110], [3398, 110],
+          // Arco sobre el pozo 4
+          [3705, 296], [3735, 274], [3765, 296],
+          // Retorno #3 (escalón + salto volviendo a terraza alta llena de helados)
+          [4122, 182], [4172, 182], [4052, 140], [3850, 108], [3895, 108], [3940, 108], [3985, 108],
+          // Arco sobre el pozo 5
+          [4405, 298], [4433, 276], [4461, 298],
+          // Retorno #4 (recta final con el Quirquincho)
+          [4755, 236], [4788, 236], [4540, 146], [4578, 146], [4616, 146], [4654, 146]
         ];
         conePositions.forEach(([cx, cy]) => cones.push({ x: cx, y: cy, r: 14, collected: false }));
-        // Helado Secreto Oculto (+800 pts): bien arriba del bloque [?] del rectángulo alto (solo al subirse encima y saltar)
+
+        // Helados Especiales Dorados (recompensan los saltos volviéndose con muchos puntos!)
+        cones.push({ x: 3360, y: 66, r: 15, collected: false, golden: true, points: 350 });  // Bonus Retorno #2
+        cones.push({ x: 3810, y: 84, r: 15, collected: false, golden: true, points: 500 });  // Bonus Retorno #3
+        cones.push({ x: 4505, y: 120, r: 15, collected: false, golden: true, points: 400 }); // Bonus Retorno #4
+
+        // Helado Secreto Oculto (+800 pts): bien arriba del bloque [?] del Retorno #1
         cones.push({ x: 2100, y: -38, r: 16, collected: false, hidden: true, secret: true, points: 800 });
 
         // Enemigos: Solcitos de Calor Riojano (45°C)
@@ -660,14 +694,35 @@
         enemies.push({ x: 1420, y: 344, w: 36, h: 36, vx: 1.45, minX: 1030, maxX: 1550, alive: true, type: 'sun' });
         enemies.push({ x: 2080, y: 344, w: 36, h: 36, vx: -1.4, minX: 1920, maxX: 2360, alive: true, type: 'sun' });
         enemies.push({ x: 2550, y: 344, w: 36, h: 36, vx: 1.5, minX: 2460, maxX: 2740, alive: true, type: 'sun' });
-        enemies.push({ x: 3040, y: 344, w: 36, h: 36, vx: -1.55, minX: 2910, maxX: 3340, alive: true, type: 'sun' });
+        enemies.push({ x: 3180, y: 344, w: 36, h: 36, vx: -1.55, minX: 2910, maxX: 3560, alive: true, type: 'sun' });
+        enemies.push({ x: 3990, y: 344, w: 36, h: 36, vx: 1.5, minX: 3820, maxX: 4230, alive: true, type: 'sun' });
+
+        // Quirquincho riojano en la recta final del nivel (1er golpe: bolita | 2do golpe: sale rodando | si te toca te hace saltar, no te mata)
+        enemies.push({
+          x: 4635,
+          y: 350,
+          w: 44,
+          h: 30,
+          vx: -1.1,
+          vy: 0,
+          minX: 4505,
+          maxX: 4765,
+          alive: true,
+          type: 'quirquincho',
+          state: 'walk',
+          rollAngle: 0,
+          hitCooldown: 0,
+          playerBounceCooldown: 0
+        });
+        // Solcito final cerca de la meta (podés barrerlo lanzándole el Quirquincho rodando!)
+        enemies.push({ x: 4795, y: 344, w: 36, h: 36, vx: -1.25, minX: 4695, maxX: 4835, alive: true, type: 'sun' });
 
         boss = null;
         bossProjectiles = [];
-        goalFlag = { x: 3450, y: 120, w: 16, h: 260, reached: false };
+        goalFlag = { x: 4850, y: 120, w: 16, h: 260, reached: false };
       } else if (lvl === 2) {
-        // NIVEL 2: Parque de la Ciudad & Superdomo (Sabor 2: Dulce de Leche Granizado)
-        addFloatingText('🍮 ¡NIVEL 2: Parque de la Ciudad! Recuperá Dulce de Leche', 90, 210, '#facc15');
+        // NIVEL 2: Superdomo (Sabor 2: Dulce de Leche Granizado)
+        addFloatingText('🍮 ¡NIVEL 2: Superdomo! Recuperá Dulce de Leche', 90, 210, '#facc15');
 
         platforms.push({ x: 0, y: 380, w: 680, h: 70, type: 'ground' });
         platforms.push({ x: 800, y: 380, w: 650, h: 70, type: 'ground' });
@@ -704,8 +759,8 @@
         bossProjectiles = [];
         goalFlag = { x: 2450, y: 120, w: 16, h: 260, reached: false };
       } else {
-        // NIVEL 3: Microcentro Riojano (Sabor 3: Chocolate Malvinas & Boss Fight)
-        addFloatingText('🍫 ¡NIVEL 3: Microcentro! Saltá y pegale EN LA CABEZA al Robot', 90, 210, '#facc15');
+        // NIVEL 3: Centro (Sabor 3: Chocolate Malvinas & Boss Fight)
+        addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá y pegale EN LA CABEZA al Robot', 90, 210, '#facc15');
 
         // Suelo inicial + tramo final 100% PLANO Y SIN POZOS para la batalla con el Robot
         platforms.push({ x: 0, y: 380, w: 750, h: 70, type: 'ground' });
@@ -774,12 +829,13 @@
         goalFlag = { x: 2980, y: 120, w: 16, h: 260, reached: false };
       }
 
-      // Asignar vida a todos los enemigos (3 golpes de copos de nieve para congelarlos)
+      // Asignar vida a todos los enemigos (3 golpes de copos de nieve para derrotarlos; cada golpe los deja quietos/congelados)
       const enemyHp = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.vidaEnemigo) ? CONFIG_ENEMIGOS.vidaEnemigo : 3;
       for (const en of enemies) {
         en.hp = enemyHp;
         en.maxHp = enemyHp;
         en.hitTimer = 0;
+        en.freezeTimer = 0;
       }
 
       updateHud();
@@ -790,9 +846,9 @@
     }
 
     function updateHud() {
-      let lvlName = 'NIVEL 1: DIQUE LOS SAUCES';
-      if (currentLevel === 2) lvlName = 'NIVEL 2: PARQUE DE LA CIUDAD';
-      if (currentLevel === 3) lvlName = 'NIVEL 3: MICROCENTRO (BOSS)';
+      let lvlName = 'NIVEL 1: DIQUE';
+      if (currentLevel === 2) lvlName = 'NIVEL 2: SUPERDOMO';
+      if (currentLevel === 3) lvlName = 'NIVEL 3: CENTRO (BOSS)';
       document.getElementById('hudLevel').textContent = lvlName;
       document.getElementById('hudScore').textContent = String(score).padStart(5, '0');
       document.getElementById('hudCones').textContent = `🍦 x${conesCollected}`;
@@ -1240,6 +1296,21 @@
                   maxLife: 36
                 });
               }
+            } else if (c.golden) {
+              SFX.powerup();
+              addFloatingText(`⭐ ¡BONUS! +${pts}`, c.x - 36, c.y - 12, '#facc15');
+              for (let p = 0; p < 12; p++) {
+                particles.push({
+                  x: c.x,
+                  y: c.y,
+                  vx: (Math.random() - 0.5) * 5,
+                  vy: (Math.random() - 0.5) * 5 - 1,
+                  color: p % 2 === 0 ? '#facc15' : '#38bdf8',
+                  r: Math.random() * 2.5 + 1.3,
+                  life: 24,
+                  maxLife: 24
+                });
+              }
             } else {
               SFX.cone();
               addFloatingText(`+${pts}`, c.x, c.y - 10, '#facc15');
@@ -1384,15 +1455,47 @@
           }
         }
 
-        // Colisión copo de nieve con enemigos (Solcitos 45°C y Llamitas — requieren 3 impactos)
+        // Colisión copo de nieve con enemigos (Quirquincho y Solcitos/Llamitas)
         if (b.life > 0) {
           for (const en of enemies) {
             if (en.alive && b.x > en.x - 6 && b.x < en.x + en.w + 6 && b.y > en.y - 6 && b.y < en.y + en.h + 6) {
               b.life = 0;
+
+              // Mecánica especial del Quirquincho: 1er golpe -> bolita quieta | 2do golpe -> sale rodando hecho bolita
+              if (en.type === 'quirquincho') {
+                if ((en.hitCooldown || 0) > 0) break;
+                en.hitTimer = 12;
+                en.hitCooldown = 14;
+                if (en.state === 'walk') {
+                  const centerX = en.x + en.w / 2;
+                  const bottomY = en.y + en.h;
+                  en.state = 'ball';
+                  en.w = 32;
+                  en.h = 32;
+                  en.x = centerX - en.w / 2;
+                  en.y = bottomY - en.h;
+                  en.vx = 0;
+                  en.rollAngle = 0;
+                  playTone(420, 'triangle', 0.1, 0.1, 240);
+                  addFloatingText('¡Bolita!', en.x - 6, en.y - 10, '#fde047');
+                  spawnFootDust(en.x + en.w / 2, en.y + en.h, 6, 0, 2.5);
+                } else {
+                  const rollDir = b.vx >= 0 ? 1 : -1;
+                  en.state = 'rolling';
+                  en.vx = rollDir * 6.2;
+                  playTone(520, 'triangle', 0.12, 0.1, 760);
+                  addFloatingText('💨 ¡A rodar!', en.x - 10, en.y - 10, '#67e8f9');
+                  spawnFootDust(en.x + en.w / 2, en.y + en.h, 8, -rollDir * 1.6, 2.4);
+                }
+                break;
+              }
+
               en.hp = (typeof en.hp === 'number' ? en.hp : 3) - 1;
               en.hitTimer = 14;
 
               if (en.hp > 0) {
+                const freezeFrames = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.duracionCongelado) ? CONFIG_ENEMIGOS.duracionCongelado : 180;
+                en.freezeTimer = freezeFrames; // Queda quieto/congelado por unos segundos y luego continúa
                 playTone(540, 'triangle', 0.08, 0.09, 360);
                 const tempLeft = Math.max(15, Math.round((en.hp / (en.maxHp || 3)) * 45));
                 addFloatingText(`❄️ ${tempLeft}°C (${en.hp}/${en.maxHp || 3})`, en.x - 10, en.y - 12, '#bae6fd');
@@ -1699,15 +1802,177 @@
         }
       }
 
-      // Enemigos (Solcitos 45°C y Llamitas — 2 pisotones o 3 copos de nieve)
+      // Enemigos (Quirquincho riojano + Solcitos 45°C y Llamitas)
       for (const en of enemies) {
         if (!en.alive) continue;
         if (en.hitTimer > 0) en.hitTimer--;
         if (en.stompGrace > 0) en.stompGrace--;
-        en.x += en.vx;
-        if (en.x < en.minX || en.x + en.w > en.maxX) {
-          en.vx *= -1;
+        if (en.hitCooldown > 0) en.hitCooldown--;
+        if (en.playerBounceCooldown > 0) en.playerBounceCooldown--;
+
+        // Comportamiento exclusivo del Quirquincho (caminando -> bolita -> rodando; al tocar a Analía la hace saltar sin matarla)
+        if (en.type === 'quirquincho') {
+          if (en.state === 'walk') {
+            en.x += en.vx;
+            if (en.x < en.minX || en.x + en.w > en.maxX) {
+              en.vx *= -1;
+            }
+          } else if (en.state === 'rolling') {
+            en.x += en.vx;
+            en.rollAngle = (en.rollAngle || 0) + en.vx * 0.14;
+
+            // Polvito al rodar rápido
+            if (frameCount % 3 === 0) {
+              spawnFootDust(en.x + en.w / 2 - Math.sign(en.vx) * 10, en.y + en.h, 1, -Math.sign(en.vx) * 0.9, 0.7);
+            }
+
+            // Rebote en rocas/tubos del escenario
+            for (const plat of platforms) {
+              if (plat.type === 'pipe' && rectIntersect(en, plat)) {
+                if (en.vx > 0) en.x = plat.x - en.w;
+                else if (en.vx < 0) en.x = plat.x + plat.w;
+                en.vx *= -1;
+                playTone(280, 'triangle', 0.08, 0.09, 180);
+                spawnFootDust(en.x + en.w / 2, en.y + en.h / 2, 5, Math.sign(en.vx) * 1.4, 2.0);
+              }
+            }
+
+            // Gravedad para que caiga natural si llega a un pozo
+            en.vy = (en.vy || 0) + 0.45;
+            if (en.vy > 10) en.vy = 10;
+            en.y += en.vy;
+            for (const plat of platforms) {
+              if (rectIntersect(en, plat) && en.vy > 0) {
+                en.y = plat.y - en.h;
+                en.vy = 0;
+              }
+            }
+
+            // Si rodando choca a un Solcito, lo barre con estilo!
+            for (const other of enemies) {
+              if (other !== en && other.alive && other.type !== 'quirquincho' && rectIntersect(en, other)) {
+                other.alive = false;
+                score += 250;
+                SFX.stomp();
+                addFloatingText('+250 ¡Strike Quirquincho!', other.x - 15, other.y - 12, '#fde047');
+                for (let p = 0; p < 10; p++) {
+                  particles.push({
+                    x: other.x + other.w / 2,
+                    y: other.y + other.h / 2,
+                    vx: (Math.random() - 0.5) * 5.5,
+                    vy: -Math.random() * 4 - 1,
+                    color: p % 2 === 0 ? '#fde047' : '#ffffff',
+                    r: Math.random() * 2.5 + 1.2,
+                    life: 18,
+                    maxLife: 18
+                  });
+                }
+                updateHud();
+              }
+            }
+
+            // Cuando sale del mapa o se aleja rodando, desaparece limpiamente
+            if (en.x + en.w < -30 || en.y > GAME_H + 60 || en.x > cameraX + GAME_W + 260 || en.x + en.w < cameraX - 260) {
+              en.alive = false;
+              continue;
+            }
+          }
+
+          // Colisión Analía <-> Quirquincho (NUNCA la mata: la hace saltar / rebotar!)
+          if (rectIntersect(player, en) && (en.playerBounceCooldown || 0) <= 0) {
+            const isStomp = player.vy > 0 && (player.y + player.h - player.vy) <= en.y + 18;
+            const pushDir = (player.x + player.w / 2) < (en.x + en.w / 2) ? -1 : 1;
+
+            if (en.state === 'walk') {
+              if (isStomp) {
+                // Pisotón: Analía salta y el Quirquincho se hace bolita
+                const centerX = en.x + en.w / 2;
+                const bottomY = en.y + en.h;
+                en.state = 'ball';
+                en.w = 32;
+                en.h = 32;
+                en.x = centerX - en.w / 2;
+                en.y = bottomY - en.h;
+                en.vx = 0;
+                en.rollAngle = 0;
+                en.hitCooldown = 14;
+                en.playerBounceCooldown = 16;
+                player.y = en.y - player.h - 2;
+                player.vy = -9.4;
+                player.grounded = false;
+                player.scaleX = 0.88;
+                player.scaleY = 1.14;
+                playTone(420, 'triangle', 0.1, 0.1, 240);
+                addFloatingText('¡Bolita!', en.x - 6, en.y - 10, '#fde047');
+                spawnFootDust(en.x + en.w / 2, en.y + en.h, 6, 0, 2.5);
+              } else {
+                // Si te toca caminando: te hace saltar hacia arriba sin sacarte vida
+                player.vy = -9.8;
+                player.vx = pushDir * 2.5;
+                player.grounded = false;
+                player.scaleX = 0.88;
+                player.scaleY = 1.14;
+                en.playerBounceCooldown = 18;
+                playTone(340, 'triangle', 0.14, 0.1, 720);
+                spawnFootDust(player.x + player.w / 2, player.y + player.h, 5, 0, 2.4);
+              }
+            } else if (en.state === 'ball') {
+              // 2do golpe / toque a la bolita: sale rodando lejos y hace rebotar si cayó encima
+              const rollDir = (en.x + en.w / 2) >= (player.x + player.w / 2) ? 1 : -1;
+              en.state = 'rolling';
+              en.vx = rollDir * 6.2;
+              en.hitCooldown = 14;
+              en.playerBounceCooldown = 18;
+              if (isStomp) {
+                player.y = en.y - player.h - 2;
+                player.vy = -9.4;
+                player.grounded = false;
+                player.scaleX = 0.88;
+                player.scaleY = 1.14;
+              }
+              playTone(520, 'triangle', 0.12, 0.1, 760);
+              addFloatingText('💨 ¡A rodar!', en.x - 10, en.y - 10, '#67e8f9');
+              spawnFootDust(en.x + en.w / 2, en.y + en.h, 8, -rollDir * 1.6, 2.4);
+            } else if (en.state === 'rolling') {
+              // Si la bolita rodando te pega: te hace saltar bien alto, NO te mata
+              player.y = Math.min(player.y, en.y - player.h + 4);
+              player.vy = -10.2;
+              player.grounded = false;
+              player.scaleX = 0.88;
+              player.scaleY = 1.14;
+              en.playerBounceCooldown = 18;
+              playTone(360, 'triangle', 0.15, 0.11, 780);
+              spawnFootDust(player.x + player.w / 2, player.y + player.h, 6, 0, 2.6);
+            }
+          }
+          continue;
         }
+
+        const isFrozen = (en.freezeTimer || 0) > 0;
+        if (isFrozen) {
+          en.freezeTimer--;
+          // Al descongelarse, pequeñas chispitas de hielo antes de retomar su recorrido
+          if (en.freezeTimer === 0) {
+            for (let p = 0; p < 5; p++) {
+              particles.push({
+                x: en.x + en.w / 2 + (Math.random() - 0.5) * 14,
+                y: en.y + en.h / 2 + (Math.random() - 0.5) * 14,
+                vx: (Math.random() - 0.5) * 3.2,
+                vy: -Math.random() * 2.2 - 0.4,
+                color: p % 2 === 0 ? '#bae6fd' : '#ffffff',
+                r: Math.random() * 2 + 1,
+                life: 14,
+                maxLife: 14
+              });
+            }
+          }
+        } else {
+          en.x += en.vx;
+          if (en.x < en.minX || en.x + en.w > en.maxX) {
+            en.vx *= -1;
+          }
+        }
+
         if (rectIntersect(player, en)) {
           // Si cae encima como Mario Bros -> saca la mitad de la vida (2 pisotones para derrotarlo)
           if (player.vy > 0 && player.y + player.h - player.vy <= en.y + 18) {
@@ -1723,6 +1988,8 @@
             SFX.stomp();
 
             if (en.hp > 0) {
+              const freezeFrames = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.duracionCongelado) ? CONFIG_ENEMIGOS.duracionCongelado : 180;
+              en.freezeTimer = freezeFrames; // También queda quieto unos segundos tras el pisotón
               const tempLeft = Math.max(10, Math.round((en.hp / maxHp) * 45));
               addFloatingText(`❄️ ¡Pisotón! ${tempLeft}°C`, en.x - 10, en.y - 12, '#67e8f9');
               for (let p = 0; p < 7; p++) {
@@ -1755,7 +2022,7 @@
               }
               updateHud();
             }
-          } else if (!(en.stompGrace > 0)) {
+          } else if (!(en.stompGrace > 0) && !(en.freezeTimer > 0)) {
             hurtPlayer();
           }
         }
@@ -1949,19 +2216,20 @@
         // Gran Marquesina Neón de Heladería Las Malvinas sobre los edificios
         for (let i = 0; i < 4; i++) {
           const signX = (i * 900 + 400) - (cameraX * 0.45);
-          if (signX > -250 && signX < GAME_W + 100) {
+          if (signX > -270 && signX < GAME_W + 100) {
+            const signW = 248;
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(signX, 100, 240, 48);
+            ctx.fillRect(signX, 100, signW, 48);
             ctx.strokeStyle = frameCount % 30 < 15 ? '#ec4899' : '#38bdf8';
             ctx.lineWidth = 2.5;
-            ctx.strokeRect(signX, 100, 240, 48);
-            ctx.fillStyle = '#fff';
-            ctx.font = '9.5px ' + PIXEL_FONT;
+            ctx.strokeRect(signX, 100, signW, 48);
             ctx.textAlign = 'center';
-            ctx.fillText('🍦 HELADERÍA LAS MALVINAS', signX + 120, 122);
+            ctx.fillStyle = '#fff';
+            ctx.font = '8px ' + PIXEL_FONT;
+            ctx.fillText('HELADERÍA LAS MALVINAS', signX + signW / 2, 121, signW - 20);
             ctx.fillStyle = '#f472b6';
-            ctx.font = '7px ' + PIXEL_FONT;
-            ctx.fillText('CASA CENTRAL — LA RIOJA', signX + 120, 137);
+            ctx.font = '6.5px ' + PIXEL_FONT;
+            ctx.fillText('CASA CENTRAL — LA RIOJA', signX + signW / 2, 137, signW - 20);
             ctx.textAlign = 'left';
           }
         }
@@ -1970,52 +2238,37 @@
       ctx.save();
       ctx.translate(-cameraX, 0);
 
-      // Señalética al Inicio del Nivel
+      // Señalética al Inicio del Nivel (encuadrada y sin pisar bloques cercanos)
+      const drawStartSign = (x, y, w, h, bgColor, postColor, line1, line2) => {
+        ctx.save();
+        // Poste izquierdo y soporte
+        ctx.fillStyle = postColor;
+        ctx.fillRect(x + 16, y + h, 6, 380 - (y + h));
+        // Tablero con borde blanco limpio
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+        // Textos centrados y acotados al ancho interior
+        const cx = x + w / 2;
+        const maxTxtW = w - 18;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '7px ' + PIXEL_FONT;
+        ctx.fillText(line1, cx, y + 18, maxTxtW);
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '5.2px ' + PIXEL_FONT;
+        ctx.fillText(line2, cx, y + 32, maxTxtW);
+        ctx.restore();
+      };
+
       if (currentLevel === 1) {
-        // Cartel del Dique Los Sauces - Heladería Las Malvinas
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(25, 290, 6, 90);
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(10, 262, 185, 34);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.8;
-        ctx.strokeRect(12, 264, 181, 30);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '7.5px ' + PIXEL_FONT;
-        ctx.fillText('📍 DIQUE LOS SAUCES — LA RIOJA', 18, 277);
-        ctx.fillStyle = '#fef08a';
-        ctx.font = '6px ' + PIXEL_FONT;
-        ctx.fillText('HELADERÍA LAS MALVINAS — ¡CORRÉ Y DISPARÁ ❄️!', 18, 288);
+        drawStartSign(10, 248, 194, 42, '#0284c7', '#0f172a', 'DIQUE LOS SAUCES', 'LA RIOJA • NIVEL 1');
       } else if (currentLevel === 2) {
-        // Cartel vial Parque de la Ciudad - Superdomo
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(25, 290, 6, 90);
-        ctx.fillStyle = '#1e3a8a';
-        ctx.fillRect(10, 262, 195, 34);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.8;
-        ctx.strokeRect(12, 264, 191, 30);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '7.5px ' + PIXEL_FONT;
-        ctx.fillText('📍 PARQUE DE LA CIUDAD — SUPERDOMO', 18, 277);
-        ctx.fillStyle = '#fef08a';
-        ctx.font = '6px ' + PIXEL_FONT;
-        ctx.fillText('LA RIOJA NOCTURNA — ¡SALVÁ EL DULCE DE LECHE!', 18, 288);
+        drawStartSign(10, 248, 198, 42, '#1e3a8a', '#0f172a', 'SUPERDOMO', 'PARQUE DE LA CIUDAD');
       } else {
-        // Cartel vial urbano clásico argentino (Nivel 3)
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(25, 295, 5, 85);
-        ctx.fillStyle = '#0369a1';
-        ctx.fillRect(10, 270, 160, 30);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(12, 272, 156, 26);
-        ctx.fillStyle = '#fff';
-        ctx.font = '7.5px ' + PIXEL_FONT;
-        ctx.fillText('📍 CALLE MALVINAS', 20, 286);
-        ctx.fillStyle = '#fef08a';
-        ctx.font = '6px ' + PIXEL_FONT;
-        ctx.fillText('RUTA HELADERA — CORRÉ AL LOCAL', 20, 296);
+        drawStartSign(10, 248, 194, 42, '#0369a1', '#334155', 'CENTRO LA RIOJA', 'CALLE LAS MALVINAS');
       }
 
       // ==============================================================
@@ -2629,19 +2882,34 @@
       for (const c of cones) {
         if (c.collected || c.hidden) continue;
         const bob = Math.sin(frameCount * 0.1 + c.x) * 4;
+        if (c.golden) {
+          // Halo dorado brillante para los Helados Bonus de zonas de retorno
+          ctx.save();
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y + 1 + bob, 17 + Math.sin(frameCount * 0.18) * 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
         // Cono
-        ctx.fillStyle = '#d97706';
+        ctx.fillStyle = c.golden ? '#f59e0b' : '#d97706';
         ctx.beginPath();
         ctx.moveTo(c.x - 8, c.y + bob);
         ctx.lineTo(c.x + 8, c.y + bob);
         ctx.lineTo(c.x, c.y + 16 + bob);
         ctx.closePath();
         ctx.fill();
-        // Bocha de helado rosa/celeste
-        ctx.fillStyle = '#f472b6';
+        // Bocha de helado (dorada doble si es bonus, rosa clásica si es normal)
+        ctx.fillStyle = c.golden ? '#facc15' : '#f472b6';
         ctx.beginPath();
-        ctx.arc(c.x, c.y - 4 + bob, 9, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y - 4 + bob, c.golden ? 10 : 9, 0, Math.PI * 2);
         ctx.fill();
+        if (c.golden) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(c.x, c.y - 11 + bob, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = '#fff';
         ctx.beginPath();
         ctx.arc(c.x - 3, c.y - 7 + bob, 2.5, 0, Math.PI * 2);
@@ -2697,37 +2965,242 @@
         }
       }
 
-      // Dibujar Enemigos: Solcitos de Calor Riojano (45°C -> 30°C -> 15°C al recibir copos)
+      // Dibujar Enemigos: Quirquincho riojano + Solcitos de Calor Riojano
       for (const en of enemies) {
         if (!en.alive) continue;
-        const cx = en.x + en.w / 2;
+
+        // Renderizado del Quirquincho (caminando o hecho bolita rodando)
+        if (en.type === 'quirquincho') {
+          ctx.save();
+          const cx = en.x + en.w / 2;
+          const cy = en.y + en.h / 2;
+          const groundY = en.y + en.h;
+
+          // Sombra suave en el suelo
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+          ctx.beginPath();
+          ctx.ellipse(cx, groundY + 1, en.state === 'walk' ? 20 : 14, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (en.state === 'walk') {
+            const facing = en.vx >= 0 ? 1 : -1;
+            const legStep = Math.sin(frameCount * 0.34) * 3.5;
+
+            ctx.translate(cx, cy + 2);
+            ctx.scale(facing, 1);
+
+            // Colita acorazada atrás
+            ctx.fillStyle = '#5c4333';
+            ctx.strokeStyle = '#261a12';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-16, 4);
+            ctx.lineTo(-25, 9);
+            ctx.lineTo(-15, 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Patitas oscuras moviéndose
+            ctx.fillStyle = '#3b2a20';
+            ctx.fillRect(-13 - legStep * 0.7, 7, 5, 7);
+            ctx.fillRect(-3 + legStep * 0.7, 7, 5, 7);
+            ctx.fillRect(6 - legStep * 0.7, 7, 5, 7);
+            ctx.fillRect(11 + legStep * 0.7, 7, 4, 6);
+
+            // Panza peludita oscura
+            ctx.fillStyle = '#4a3525';
+            ctx.beginPath();
+            ctx.ellipse(-1, 6, 16, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Caparazón abovedado marrón/ocre (como el quirquincho riojano)
+            ctx.fillStyle = '#9c7a5c';
+            ctx.strokeStyle = '#261a12';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(-2, 1, 17, 12, 0, Math.PI, Math.PI * 2);
+            ctx.lineTo(15, 6);
+            ctx.quadraticCurveTo(-2, 8, -19, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Brillo cálido superior del caparazón
+            ctx.fillStyle = 'rgba(214, 184, 146, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(-2, -5, 11, 3.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bandas / placas transversales características del quirquincho
+            ctx.strokeStyle = '#4a3525';
+            ctx.lineWidth = 1.5;
+            for (const bx of [-12, -7, -2, 3, 8]) {
+              ctx.beginPath();
+              ctx.moveTo(bx, -9 + Math.abs(bx + 2) * 0.16);
+              ctx.quadraticCurveTo(bx + 1.5, -1, bx, 6.5);
+              ctx.stroke();
+            }
+            ctx.strokeStyle = 'rgba(214, 184, 146, 0.55)';
+            ctx.lineWidth = 0.9;
+            for (const bx of [-10.5, -5.5, -0.5, 4.5, 9.5]) {
+              ctx.beginPath();
+              ctx.moveTo(bx, -8 + Math.abs(bx + 2) * 0.16);
+              ctx.lineTo(bx, 5.5);
+              ctx.stroke();
+            }
+
+            // Orejitas puntiagudas
+            ctx.fillStyle = '#3f2e24';
+            ctx.strokeStyle = '#261a12';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(11, -6, 2.5, 4.5, -0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(14.5, -5.5, 2.3, 4, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cabeza y hocico puntiagudo marrón oscuro
+            ctx.fillStyle = '#4a3525';
+            ctx.strokeStyle = '#261a12';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(11, -3);
+            ctx.lineTo(24, 5);
+            ctx.lineTo(22, 9);
+            ctx.lineTo(11, 7);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Naricita y ojito brillante
+            ctx.fillStyle = '#1c1917';
+            ctx.beginPath();
+            ctx.arc(23.2, 6.4, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(16.2, 1.6, 2.0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(16.6, 0.5, 1.1, 1.1);
+          } else {
+            // Quirquincho hecho BOLITA (quieto o rodando girando rápido)
+            const r = 15.5;
+            ctx.translate(cx, cy);
+            ctx.rotate(en.rollAngle || 0);
+
+            // Esfera acorazada base
+            ctx.fillStyle = en.hitTimer > 0 ? '#d6b892' : '#9c7a5c';
+            ctx.strokeStyle = '#261a12';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Placas/bandas curvas del caparazón enrollado (se nota clarísimo al girar!)
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.strokeStyle = '#4a3525';
+            ctx.lineWidth = 2.2;
+            for (let a = 0; a < 6; a++) {
+              const ang = (a * Math.PI) / 3;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.quadraticCurveTo(
+                Math.cos(ang + 0.4) * (r * 0.65),
+                Math.sin(ang + 0.4) * (r * 0.65),
+                Math.cos(ang) * r,
+                Math.sin(ang) * r
+              );
+              ctx.stroke();
+            }
+
+            // Franjas claras intercaladas
+            ctx.strokeStyle = '#c9a882';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Núcleo oscuro enrollado
+            ctx.fillStyle = '#4a3525';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Brillo superior sobre la bolita
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.beginPath();
+            ctx.arc(-5, -6, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+          continue;
+        }
+
+        const isFrozen = (en.freezeTimer || 0) > 0;
+        const thawingShake = (isFrozen && en.freezeTimer <= 45) ? Math.sin(frameCount * 1.1) * 1.8 : 0;
+        const cx = en.x + en.w / 2 + thawingShake;
         const cy = en.y + en.h / 2;
         const maxHp = en.maxHp || 3;
         const curHp = typeof en.hp === 'number' ? en.hp : maxHp;
         const isHit = en.hitTimer > 0;
 
-        // Rayos / Aura de calor (se vuelve helada al recibir impactos)
-        if (isHit) {
-          ctx.fillStyle = '#67e8f9';
+        // Rayos / Aura de calor (se detiene y se vuelve helada mientras está quieto/congelado)
+        if (isHit || isFrozen) {
+          ctx.fillStyle = isHit ? '#67e8f9' : '#38bdf8';
         } else if (curHp <= maxHp / 2) {
           ctx.fillStyle = '#38bdf8';
         } else {
           ctx.fillStyle = en.type === 'flame' ? '#ef4444' : '#f97316';
         }
+        const auraRadius = isFrozen ? 18 : (19 + Math.sin(frameCount * 0.2) * 2);
         ctx.beginPath();
-        ctx.arc(cx, cy, 19 + Math.sin(frameCount * 0.2) * 2, 0, Math.PI * 2);
+        ctx.arc(cx, cy, auraRadius, 0, Math.PI * 2);
         ctx.fill();
 
         // Cara del solcito
-        ctx.fillStyle = isHit ? '#e0f2fe' : (curHp <= maxHp / 2 ? '#bae6fd' : '#facc15');
+        ctx.fillStyle = (isHit || isFrozen) ? '#e0f2fe' : (curHp <= maxHp / 2 ? '#bae6fd' : '#facc15');
         ctx.beginPath();
         ctx.arc(cx, cy, 14, 0, Math.PI * 2);
         ctx.fill();
 
-        // Ojos enojados
+        // Ojos (asustados/congelados o enojados)
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(cx - 7, cy - 4, 4, 4);
         ctx.fillRect(cx + 3, cy - 4, 4, 4);
+
+        // Bloque translúcido de hielo rodeando al solcito mientras está quieto (tiembla antes de descongelarse)
+        if (isFrozen) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.36)';
+          ctx.strokeStyle = en.freezeTimer <= 45 && frameCount % 8 < 4 ? '#ffffff' : '#67e8f9';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 20, cy - 20, 40, 40, 6);
+          ctx.fill();
+          ctx.stroke();
+          // Destello diagonal en el cristal de hielo
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, cy - 12);
+          ctx.lineTo(cx - 6, cy - 16);
+          ctx.moveTo(cx - 15, cy - 5);
+          ctx.lineTo(cx - 3, cy - 15);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Barra pequeña de vida cuando ya recibió daño
         if (curHp < maxHp) {
@@ -2741,10 +3214,13 @@
         }
 
         // Etiqueta de temperatura que baja con cada copo o pisotón
-        const tempLabel = Math.max(10, Math.round((curHp / maxHp) * 45)) + '°C';
-        ctx.fillStyle = curHp < maxHp ? '#bae6fd' : '#fff';
+        const tempLabel = isFrozen ? '❄️' : (Math.max(10, Math.round((curHp / maxHp) * 45)) + '°C');
+        ctx.save();
+        ctx.fillStyle = (curHp < maxHp || isFrozen) ? '#bae6fd' : '#fff';
         ctx.font = '7px ' + PIXEL_FONT;
-        ctx.fillText(tempLabel, en.x + 7, en.y - 4);
+        ctx.textAlign = 'center';
+        ctx.fillText(tempLabel, cx, en.y - 4);
+        ctx.restore();
       }
 
       // Dibujar Copos de Nieve Giratorios ❄️
@@ -2840,12 +3316,16 @@
       if (logoMalvinasImg && logoMalvinasImg.complete && logoMalvinasImg.naturalWidth > 0) {
         ctx.drawImage(logoMalvinasImg, shopX + 6, 186, 28, 28);
       }
+      ctx.save();
+      ctx.textAlign = 'center';
+      const marqueeTextCX = shopX + 110;
       ctx.fillStyle = '#fff';
-      ctx.font = '9px ' + PIXEL_FONT;
-      ctx.fillText('HELADERÍA MALVINAS', shopX + 38, 201);
       ctx.font = '6.5px ' + PIXEL_FONT;
+      ctx.fillText('HELADERÍA MALVINAS', marqueeTextCX, 199, 140);
+      ctx.font = '5px ' + PIXEL_FONT;
       ctx.fillStyle = '#fef08a';
-      ctx.fillText('🍦 SUCURSAL OFICIAL — LA RIOJA', shopX + 38, 211);
+      ctx.fillText('SUCURSAL OFICIAL', marqueeTextCX, 210, 140);
+      ctx.restore();
 
       // Toldo clásico de heladería (rayas rosas y celestes)
       for (let i = 0; i < 9; i++) {
@@ -2876,9 +3356,12 @@
       ctx.strokeRect(shopX + 105, 265, 55, 115);
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(shopX + 110, 320, 4, 18); // Manija
+      ctx.save();
       ctx.fillStyle = '#fff';
-      ctx.font = '6.5px ' + PIXEL_FONT;
-      ctx.fillText('ABIERTO', shopX + 114, 285);
+      ctx.font = '5.5px ' + PIXEL_FONT;
+      ctx.textAlign = 'center';
+      ctx.fillText('ABIERTO', shopX + 132.5, 284, 46);
+      ctx.restore();
 
       // DIBUJAR FINAL BOSS EN NIVEL 3 (Maestro Heladero Industrial)
       if (currentLevel === 3 && boss && boss.alive) {
@@ -2968,9 +3451,12 @@
         // Panel de control
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(bx + 12, by + 42, boss.w - 24, 30);
+        ctx.save();
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '7px ' + PIXEL_FONT;
-        ctx.fillText('IND-GEL 3.0', bx + 14, by + 60);
+        ctx.font = '5px ' + PIXEL_FONT;
+        ctx.textAlign = 'center';
+        ctx.fillText('IND-GEL 3.0', bx + boss.w / 2, by + 60, boss.w - 28);
+        ctx.restore();
 
         // Dispensadores de helado gris industrial en los costados
         ctx.fillStyle = '#334155';
@@ -3376,23 +3862,23 @@
         ctx.shadowBlur = 12;
 
         if (currentLevel === 1) {
-          ctx.fillText('🍓 ¡SABOR 1 RECUPERADO: FRUTILLA A LA REINA! 🍓', GAME_W / 2, 45);
+          ctx.fillText('🍓 ¡SABOR 1 RECUPERADO: FRUTILLA A LA REINA! 🍓', GAME_W / 2, 45, GAME_W - 36);
           ctx.font = '8.5px ' + PIXEL_FONT_READABLE;
           ctx.fillStyle = '#67e8f9';
           ctx.shadowBlur = 8;
-          ctx.fillText('¡Analía y Malvi entraron a la sucursal del Dique Los Sauces!', GAME_W / 2, 72);
+          ctx.fillText('¡Analía y Malvi entraron a la sucursal del Dique!', GAME_W / 2, 72, GAME_W - 36);
         } else if (currentLevel === 2) {
-          ctx.fillText('🍮 ¡SABOR 2 RECUPERADO: DULCE DE LECHE! 🍮', GAME_W / 2, 45);
+          ctx.fillText('🍮 ¡SABOR 2 RECUPERADO: DULCE DE LECHE! 🍮', GAME_W / 2, 45, GAME_W - 36);
           ctx.font = '8.5px ' + PIXEL_FONT_READABLE;
           ctx.fillStyle = '#67e8f9';
           ctx.shadowBlur = 8;
-          ctx.fillText('¡Avanzando a la Batalla Final en el Microcentro Riojano!', GAME_W / 2, 72);
+          ctx.fillText('¡Avanzando a la Batalla Final en el Centro!', GAME_W / 2, 72, GAME_W - 36);
         } else {
-          ctx.fillText('🍫 ¡VICTORIA TOTAL: CHOCOLATE MALVINAS SALVADO! 🍫', GAME_W / 2, 45);
+          ctx.fillText('🍫 ¡VICTORIA TOTAL: CHOCOLATE MALVINAS SALVADO! 🍫', GAME_W / 2, 45, GAME_W - 36);
           ctx.font = '8.5px ' + PIXEL_FONT_READABLE;
           ctx.fillStyle = '#4ade80';
           ctx.shadowBlur = 8;
-          ctx.fillText('¡El Maestro Industrial fue vencido y la heladería salvada!', GAME_W / 2, 72);
+          ctx.fillText('¡El Maestro Industrial fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
         }
         ctx.restore();
       }

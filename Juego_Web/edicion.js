@@ -41,21 +41,21 @@ const CONFIG_NIVELES = {
   1: {
     numero: 1,
     titulo: 'NIVEL 1',
-    nombreMundo: 'Dique Los Sauces & Mostrador',
+    nombreMundo: 'Dique',
     saborRecuperar: 'Frutilla a la Reina',
     icono: '🍓'
   },
   2: {
     numero: 2,
     titulo: 'NIVEL 2',
-    nombreMundo: 'Parque de la Ciudad & Costanera',
+    nombreMundo: 'Superdomo',
     saborRecuperar: 'Dulce de Leche Granizado',
     icono: '🍮'
   },
   3: {
     numero: 3,
     titulo: 'NIVEL 3',
-    nombreMundo: 'Microcentro & Batalla Final',
+    nombreMundo: 'Centro',
     saborRecuperar: 'Chocolate Malvinas',
     icono: '🍫'
   }
@@ -89,6 +89,7 @@ const CONFIG_PUNTOS = {
 // 6. ENEMIGOS Y JEFE FINAL
 const CONFIG_ENEMIGOS = {
   vidaEnemigo: 3,            // Golpes de copos de nieve necesarios para congelar a cada Solcito/Llamita
+  duracionCongelado: 180,    // Frames que queda quieto/congelado al recibir un golpe (180 = 3 segundos a 60 FPS)
   vidaBoss: 12,              // Vida del Jefe Final del Nivel 3 (cabeza: -2/-3, costados blindados: mínimo daño)
   velocidadSolcito: 1.1,
   velocidadLlama: 1.5
