@@ -694,8 +694,28 @@
         enemies.push({ x: 1420, y: 344, w: 36, h: 36, vx: 1.45, minX: 1030, maxX: 1550, alive: true, type: 'sun' });
         enemies.push({ x: 2080, y: 344, w: 36, h: 36, vx: -1.4, minX: 1920, maxX: 2360, alive: true, type: 'sun' });
         enemies.push({ x: 2550, y: 344, w: 36, h: 36, vx: 1.5, minX: 2460, maxX: 2740, alive: true, type: 'sun' });
-        enemies.push({ x: 3180, y: 344, w: 36, h: 36, vx: -1.55, minX: 2910, maxX: 3560, alive: true, type: 'sun' });
+        enemies.push({ x: 3320, y: 344, w: 36, h: 36, vx: -1.55, minX: 3190, maxX: 3560, alive: true, type: 'sun' });
         enemies.push({ x: 3990, y: 344, w: 36, h: 36, vx: 1.5, minX: 3820, maxX: 4230, alive: true, type: 'sun' });
+
+        // Lagarto colorado riojano a mitad del nivel (encuentro especial: toma sol, al verte se asusta y sale corriendo sin hacer daño)
+        enemies.push({
+          x: 3055,
+          y: 348,
+          w: 52,
+          h: 32,
+          vx: 0,
+          vy: 0,
+          facing: -1,
+          alive: true,
+          type: 'lagarto',
+          state: 'idle',
+          alertTimer: 0,
+          fleeDir: 1,
+          grounded: true,
+          runPhase: 0,
+          blinkTimer: 95,
+          tongueTimer: 0
+        });
 
         // Quirquincho riojano en la recta final del nivel (1er golpe: bolita | 2do golpe: sale rodando | si te toca te hace saltar, no te mata)
         enemies.push({
@@ -1459,6 +1479,22 @@
         if (b.life > 0) {
           for (const en of enemies) {
             if (en.alive && b.x > en.x - 6 && b.x < en.x + en.w + 6 && b.y > en.y - 6 && b.y < en.y + en.h + 6) {
+              // El lagarto colorado es inofensivo: el copo pasa de largo, pero si estaba quieto lo asusta y sale corriendo
+              if (en.type === 'lagarto') {
+                if (en.state === 'idle') {
+                  const fleeDir = b.vx >= 0 ? 1 : -1;
+                  en.state = 'alert';
+                  en.alertTimer = 10;
+                  en.fleeDir = fleeDir;
+                  en.facing = -fleeDir;
+                  en.vy = -3.8;
+                  en.grounded = false;
+                  playTone(540, 'triangle', 0.08, 0.06, 780);
+                  spawnFootDust(en.x + en.w / 2, en.y + en.h, 5, 0, 1.8);
+                }
+                continue;
+              }
+
               b.life = 0;
 
               // Mecánica especial del Quirquincho: 1er golpe -> bolita quieta | 2do golpe -> sale rodando hecho bolita
@@ -1802,13 +1838,154 @@
         }
       }
 
-      // Enemigos (Quirquincho riojano + Solcitos 45°C y Llamitas)
+      // Enemigos y fauna riojana (Lagarto colorado + Quirquincho + Solcitos 45°C y Llamitas)
       for (const en of enemies) {
         if (!en.alive) continue;
         if (en.hitTimer > 0) en.hitTimer--;
         if (en.stompGrace > 0) en.stompGrace--;
         if (en.hitCooldown > 0) en.hitCooldown--;
         if (en.playerBounceCooldown > 0) en.playerBounceCooldown--;
+
+        // Comportamiento exclusivo del Lagarto colorado (encuentro especial: toma sol, al ver a Analía se asusta y huye corriendo sin hacer nada)
+        if (en.type === 'lagarto') {
+          const lizardCX = en.x + en.w / 2;
+          const lizardCY = en.y + en.h / 2;
+          const playerCX = player.x + player.w / 2;
+          const playerCY = player.y + player.h / 2;
+
+          if (en.state === 'idle') {
+            // Parpadeo natural y lengüita ocasional mientras toma sol
+            en.blinkTimer = (en.blinkTimer || 90) - 1;
+            if (en.blinkTimer <= -7) {
+              en.blinkTimer = 110 + Math.floor(Math.random() * 90);
+            }
+            if ((en.tongueTimer || 0) > 0) {
+              en.tongueTimer--;
+            } else if (frameCount % 155 === 0) {
+              en.tongueTimer = 16;
+            }
+
+            // Apenas ve acercarse a Analía, se sobresalta y huye en dirección contraria
+            const dx = lizardCX - playerCX;
+            const dy = Math.abs(lizardCY - playerCY);
+            if (Math.abs(dx) < 215 && dy < 175) {
+              en.state = 'alert';
+              en.alertTimer = 14;
+              en.fleeDir = dx >= 0 ? 1 : -1;
+              en.facing = -en.fleeDir; // Mira un instante a Analía con gesto de susto
+              en.vy = -3.8;
+              en.grounded = false;
+              playTone(540, 'triangle', 0.08, 0.07, 780);
+              spawnFootDust(lizardCX, en.y + en.h, 5, 0, 1.8);
+            }
+          } else if (en.state === 'alert') {
+            en.alertTimer--;
+            en.vy = Math.min(10, (en.vy || 0) + 0.45);
+            en.y += en.vy;
+            for (const plat of platforms) {
+              if (rectIntersect(en, plat) && en.vy >= 0) {
+                en.y = plat.y - en.h;
+                en.vy = 0;
+                en.grounded = true;
+              }
+            }
+            if (en.alertTimer <= 0) {
+              en.state = 'flee';
+              en.facing = en.fleeDir || 1;
+              en.vx = en.facing * 6.2;
+              playTone(420, 'triangle', 0.1, 0.06, 680);
+              spawnFootDust(en.x + en.w / 2, en.y + en.h, 7, -en.facing * 1.8, 2.2);
+            }
+          } else if (en.state === 'flee') {
+            const dir = en.fleeDir || 1;
+            en.facing = dir;
+            en.vx = dir * 6.2;
+            en.runPhase = (en.runPhase || 0) + Math.abs(en.vx) * 0.16;
+
+            // Si está en el suelo, anticipa rocas (pipes) y pozos para saltarlos con agilidad y nunca trabarse
+            if (en.grounded) {
+              let shouldJump = false;
+              let jumpVy = -9.4;
+
+              // 1) Anticipar roca / obstáculo vertical adelante
+              for (const plat of platforms) {
+                if (plat.type === 'pipe') {
+                  const distAhead = dir > 0 ? (plat.x - (en.x + en.w)) : (en.x - (plat.x + plat.w));
+                  if (distAhead > -6 && distAhead < 76 && (en.y + en.h) > plat.y + 8) {
+                    shouldJump = true;
+                    jumpVy = -10.8;
+                    break;
+                  }
+                }
+              }
+
+              // 2) Anticipar borde de pozo adelante
+              if (!shouldJump) {
+                const probeX = dir > 0 ? (en.x + en.w + 16) : (en.x - 16);
+                const probeY = en.y + en.h + 8;
+                let groundAhead = false;
+                for (const plat of platforms) {
+                  if (probeX >= plat.x && probeX <= plat.x + plat.w && probeY >= plat.y && probeY <= plat.y + plat.h + 12) {
+                    groundAhead = true;
+                    break;
+                  }
+                }
+                if (!groundAhead) {
+                  shouldJump = true;
+                  jumpVy = -9.6;
+                }
+              }
+
+              if (shouldJump) {
+                en.vy = jumpVy;
+                en.grounded = false;
+                spawnFootDust(en.x + en.w / 2, en.y + en.h, 5, -dir * 1.4, 2.0);
+              }
+            }
+
+            // Movimiento horizontal + despeje limpio si roza una roca
+            en.x += en.vx;
+            for (const plat of platforms) {
+              if (plat.type === 'pipe' && rectIntersect(en, plat)) {
+                if ((en.y + en.h) - plat.y <= 22) {
+                  en.y = plat.y - en.h;
+                  en.vy = 0;
+                  en.grounded = true;
+                } else {
+                  if (dir > 0) en.x = plat.x - en.w;
+                  else en.x = plat.x + plat.w;
+                  en.vy = -10.4;
+                  en.grounded = false;
+                }
+              }
+            }
+
+            // Gravedad y aterrizaje sobre plataformas
+            en.vy = Math.min(10, (en.vy || 0) + 0.45);
+            en.y += en.vy;
+            en.grounded = false;
+            for (const plat of platforms) {
+              if (rectIntersect(en, plat) && en.vy >= 0 && (en.y + en.h - en.vy) <= plat.y + 18) {
+                en.y = plat.y - en.h;
+                en.vy = 0;
+                en.grounded = true;
+              }
+            }
+
+            // Polvito rápido detrás de las patas al correr
+            if (en.grounded && frameCount % 4 === 0) {
+              spawnFootDust(en.x + en.w / 2 - dir * 16, en.y + en.h, 1, -dir * 1.3, 0.8);
+            }
+
+            // Desaparece limpiamente cuando ya salió corriendo fuera de la pantalla
+            if (en.x > cameraX + GAME_W + 160 || en.x + en.w < cameraX - 160 || en.y > GAME_H + 80) {
+              en.alive = false;
+            }
+          }
+
+          // No hace nada al tocar a Analía (100% inofensivo)
+          continue;
+        }
 
         // Comportamiento exclusivo del Quirquincho (caminando -> bolita -> rodando; al tocar a Analía la hace saltar sin matarla)
         if (en.type === 'quirquincho') {
@@ -1850,7 +2027,7 @@
 
             // Si rodando choca a un Solcito, lo barre con estilo!
             for (const other of enemies) {
-              if (other !== en && other.alive && other.type !== 'quirquincho' && rectIntersect(en, other)) {
+              if (other !== en && other.alive && other.type !== 'quirquincho' && other.type !== 'lagarto' && rectIntersect(en, other)) {
                 other.alive = false;
                 score += 250;
                 SFX.stomp();
@@ -2272,11 +2449,13 @@
       }
 
       // ==============================================================
-      // RENDERIZADO VISUAL DE POZOS Y CAÍDAS AL VACÍO (INEQUÍVOCO)
-      // Detecta huecos entre plataformas de suelo y dibuja abismo, púas,
-      // franjas reflectivas de seguridad y conos con balizas titilantes.
+      // RENDERIZADO VISUAL DE POZOS PROFUNDOS (SIN FUEGO NI PÚAS ROJAS)
+      // Detecta huecos entre plataformas de suelo y dibuja un pozo/zanja
+      // profundo acorde al terreno (piedra/tierra en el Dique, zanja
+      // urbana en Parque/Centro), conservando los conos de seguridad.
       // ==============================================================
       const groundPlats = platforms.filter(p => p.type === 'ground').sort((a, b) => a.x - b.x);
+      const pitGaps = [];
       for (let i = 0; i < groundPlats.length - 1; i++) {
         const g1 = groundPlats[i];
         const g2 = groundPlats[i + 1];
@@ -2285,121 +2464,159 @@
           const pitEndX = g2.x;
           const pitW = pitEndX - pitX;
           const pitY = g1.y;
+          const pitH = GAME_H - pitY + 40;
+          pitGaps.push({ pitX, pitEndX, pitW, pitY });
 
-          // 1. Fondo de abismo oscuro con degradado hacia peligro rojo
+          const isStoneTerrain = (currentLevel === 1);
+
+          // 1. Interior del pozo profundo (degradado frío/terroso hacia la oscuridad)
           const pitGrad = ctx.createLinearGradient(0, pitY, 0, GAME_H);
-          pitGrad.addColorStop(0, '#05070e');
-          pitGrad.addColorStop(0.35, '#180308');
-          pitGrad.addColorStop(0.8, '#450a0a');
-          pitGrad.addColorStop(1, '#7f1d1d');
+          if (isStoneTerrain) {
+            pitGrad.addColorStop(0, '#2b231b');
+            pitGrad.addColorStop(0.28, '#1a1510');
+            pitGrad.addColorStop(0.68, '#0c0a08');
+            pitGrad.addColorStop(1, '#040405');
+          } else {
+            pitGrad.addColorStop(0, '#1e293b');
+            pitGrad.addColorStop(0.3, '#0f172a');
+            pitGrad.addColorStop(0.7, '#060a14');
+            pitGrad.addColorStop(1, '#02040a');
+          }
           ctx.fillStyle = pitGrad;
-          ctx.fillRect(pitX, pitY, pitW, GAME_H - pitY + 40);
+          ctx.fillRect(pitX, pitY, pitW, pitH);
 
-          // Líneas verticales luminosas de corte lateral
-          ctx.fillStyle = '#ef4444';
-          ctx.fillRect(pitX - 2, pitY, 3, GAME_H - pitY);
-          ctx.fillRect(pitEndX - 1, pitY, 3, GAME_H - pitY);
-
-          // 2. Púas de peligro puntiagudas en el fondo del pozo
-          const spikeW = 12;
-          const spikeCount = Math.floor(pitW / spikeW);
-          ctx.fillStyle = '#ef4444';
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 1;
-          for (let s = 0; s < spikeCount; s++) {
-            const sx = pitX + s * spikeW;
-            ctx.beginPath();
-            ctx.moveTo(sx, GAME_H);
-            ctx.lineTo(sx + spikeW / 2, GAME_H - 18);
-            ctx.lineTo(sx + spikeW, GAME_H);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-          }
-
-          // 3. Franjas diagonales de peligro reflectivas amarillo y negro en el filo antes de caer
-          const stripeW = 40;
+          // 2. Capas tenues de profundidad / estratos de tierra o concreto en el fondo del pozo
           ctx.save();
           ctx.beginPath();
-          ctx.rect(pitX - stripeW, pitY, stripeW, 16);
+          ctx.rect(pitX, pitY, pitW, GAME_H - pitY);
           ctx.clip();
-          for (let sx = pitX - stripeW - 20; sx < pitX + 20; sx += 12) {
-            ctx.fillStyle = '#facc15';
+
+          // Sombra de profundidad proyectada desde la boca del pozo
+          const rimShadow = ctx.createLinearGradient(0, pitY, 0, pitY + 20);
+          rimShadow.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+          rimShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = rimShadow;
+          ctx.fillRect(pitX, pitY, pitW, 20);
+
+          // Estratos suaves horizontales en la pared trasera del pozo
+          ctx.fillStyle = isStoneTerrain ? 'rgba(92, 74, 56, 0.16)' : 'rgba(71, 85, 105, 0.14)';
+          ctx.fillRect(pitX, pitY + 14, pitW, 9);
+          ctx.fillRect(pitX, pitY + 34, pitW, 11);
+
+          // Pequeñas piedras/escombros tenues en la pared interna para dar textura de pozo excavado
+          ctx.fillStyle = isStoneTerrain ? 'rgba(120, 97, 74, 0.22)' : 'rgba(100, 116, 139, 0.18)';
+          for (let rx = pitX + 18; rx < pitEndX - 18; rx += 26) {
+            const ry = pitY + 18 + ((rx * 7) % 24);
             ctx.beginPath();
-            ctx.moveTo(sx, pitY + 16);
-            ctx.lineTo(sx + 6, pitY + 16);
-            ctx.lineTo(sx + 16, pitY);
-            ctx.lineTo(sx + 10, pitY);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#090d16';
-            ctx.beginPath();
-            ctx.moveTo(sx + 6, pitY + 16);
-            ctx.lineTo(sx + 12, pitY + 16);
-            ctx.lineTo(sx + 22, pitY);
-            ctx.lineTo(sx + 16, pitY);
-            ctx.closePath();
+            ctx.ellipse(rx, ry, 5, 2.5, 0.15, 0, Math.PI * 2);
             ctx.fill();
           }
-          ctx.restore();
 
-          // Franjas en el borde receptor (después del pozo)
-          ctx.save();
+          // 3. Paredes laterales quebradas del pozo (corte irregular de piedra/tierra o asfalto)
+          const wallTopColor = isStoneTerrain ? '#a89276' : '#475569';
+          const wallMidColor = isStoneTerrain ? '#594939' : '#334155';
+          const wallDeepColor = isStoneTerrain ? '#352b21' : '#1e293b';
+
+          // Pared izquierda quebrada
+          ctx.fillStyle = wallDeepColor;
           ctx.beginPath();
-          ctx.rect(pitEndX, pitY, stripeW, 16);
-          ctx.clip();
-          for (let sx = pitEndX - 20; sx < pitEndX + stripeW + 20; sx += 12) {
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.moveTo(sx, pitY + 16);
-            ctx.lineTo(sx + 6, pitY + 16);
-            ctx.lineTo(sx + 16, pitY);
-            ctx.lineTo(sx + 10, pitY);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#090d16';
-            ctx.beginPath();
-            ctx.moveTo(sx + 6, pitY + 16);
-            ctx.lineTo(sx + 12, pitY + 16);
-            ctx.lineTo(sx + 22, pitY);
-            ctx.lineTo(sx + 16, pitY);
-            ctx.closePath();
-            ctx.fill();
-          }
-          ctx.restore();
+          ctx.moveTo(pitX, pitY);
+          ctx.lineTo(pitX + 10, pitY + 5);
+          ctx.lineTo(pitX + 6, pitY + 15);
+          ctx.lineTo(pitX + 12, pitY + 27);
+          ctx.lineTo(pitX + 7, pitY + 42);
+          ctx.lineTo(pitX + 10, pitY + 58);
+          ctx.lineTo(pitX + 5, GAME_H + 5);
+          ctx.lineTo(pitX - 2, GAME_H + 5);
+          ctx.closePath();
+          ctx.fill();
 
-          // 5. Conos de seguridad vial naranjas con balizas luminosas titilantes
-          const blink = Math.floor(frameCount / 12) % 2 === 0;
-          const drawSafetyCone = (cx, cy) => {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(cx - 3, cy + 22, 18, 4);
-            ctx.fillStyle = '#f97316';
-            ctx.beginPath();
-            ctx.moveTo(cx, cy + 22);
-            ctx.lineTo(cx + 6, cy + 4);
-            ctx.lineTo(cx + 12, cy + 22);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.moveTo(cx + 2, cy + 15);
-            ctx.lineTo(cx + 4, cy + 10);
-            ctx.lineTo(cx + 8, cy + 10);
-            ctx.lineTo(cx + 10, cy + 15);
-            ctx.closePath();
-            ctx.fill();
-            ctx.fillStyle = blink ? '#ef4444' : '#facc15';
-            ctx.beginPath();
-            ctx.arc(cx + 6, cy + 3, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-            if (blink) {
-              ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
-              ctx.lineWidth = 2;
-              ctx.stroke();
-            }
-          };
-          drawSafetyCone(pitX - 18, pitY - 24);
-          drawSafetyCone(pitEndX + 6, pitY - 24);
+          // Labio superior fracturado izquierdo (laja/asfalto roto)
+          ctx.fillStyle = wallTopColor;
+          ctx.beginPath();
+          ctx.moveTo(pitX - 2, pitY);
+          ctx.lineTo(pitX + 10, pitY + 3);
+          ctx.lineTo(pitX + 7, pitY + 14);
+          ctx.lineTo(pitX - 2, pitY + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = wallMidColor;
+          ctx.beginPath();
+          ctx.moveTo(pitX - 2, pitY + 15);
+          ctx.lineTo(pitX + 8, pitY + 17);
+          ctx.lineTo(pitX + 11, pitY + 29);
+          ctx.lineTo(pitX - 2, pitY + 32);
+          ctx.closePath();
+          ctx.fill();
+
+          // Pared derecha quebrada
+          ctx.fillStyle = wallDeepColor;
+          ctx.beginPath();
+          ctx.moveTo(pitEndX, pitY);
+          ctx.lineTo(pitEndX - 10, pitY + 6);
+          ctx.lineTo(pitEndX - 6, pitY + 16);
+          ctx.lineTo(pitEndX - 12, pitY + 29);
+          ctx.lineTo(pitEndX - 7, pitY + 44);
+          ctx.lineTo(pitEndX - 10, pitY + 60);
+          ctx.lineTo(pitEndX - 5, GAME_H + 5);
+          ctx.lineTo(pitEndX + 2, GAME_H + 5);
+          ctx.closePath();
+          ctx.fill();
+
+          // Labio superior fracturado derecho
+          ctx.fillStyle = wallTopColor;
+          ctx.beginPath();
+          ctx.moveTo(pitEndX + 2, pitY);
+          ctx.lineTo(pitEndX - 10, pitY + 4);
+          ctx.lineTo(pitEndX - 7, pitY + 14);
+          ctx.lineTo(pitEndX + 2, pitY + 16);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = wallMidColor;
+          ctx.beginPath();
+          ctx.moveTo(pitEndX + 2, pitY + 15);
+          ctx.lineTo(pitEndX - 8, pitY + 18);
+          ctx.lineTo(pitEndX - 11, pitY + 30);
+          ctx.lineTo(pitEndX + 2, pitY + 33);
+          ctx.closePath();
+          ctx.fill();
+
+          // Brillo de borde superior sobre el labio fracturado (conecta limpio con la superficie)
+          ctx.strokeStyle = isStoneTerrain ? 'rgba(245, 237, 226, 0.7)' : 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(pitX, pitY + 1);
+          ctx.lineTo(pitX + 10, pitY + 3.5);
+          ctx.moveTo(pitEndX, pitY + 1);
+          ctx.lineTo(pitEndX - 10, pitY + 4.5);
+          ctx.stroke();
+
+          // Contorno oscuro en los cortes de las paredes para nitidez arcade
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(pitX + 10, pitY + 3);
+          ctx.lineTo(pitX + 7, pitY + 15);
+          ctx.lineTo(pitX + 12, pitY + 28);
+          ctx.lineTo(pitX + 7, pitY + 42);
+          ctx.lineTo(pitX + 10, pitY + 58);
+          ctx.moveTo(pitEndX - 10, pitY + 4);
+          ctx.lineTo(pitEndX - 7, pitY + 16);
+          ctx.lineTo(pitEndX - 12, pitY + 29);
+          ctx.lineTo(pitEndX - 7, pitY + 44);
+          ctx.lineTo(pitEndX - 10, pitY + 60);
+          ctx.stroke();
+
+          // Oscurecimiento suave al fondo para sensación de pozo profundo
+          const bottomFade = ctx.createLinearGradient(0, GAME_H - 22, 0, GAME_H);
+          bottomFade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          bottomFade.addColorStop(1, 'rgba(0, 0, 0, 0.85)');
+          ctx.fillStyle = bottomFade;
+          ctx.fillRect(pitX, GAME_H - 22, pitW, 24);
+
+          ctx.restore();
         }
       }
 
@@ -2863,6 +3080,43 @@
         }
       }
 
+      // Conos de seguridad vial naranjas con balizas titilantes a ambos lados de cada pozo
+      if (pitGaps.length > 0) {
+        const blink = Math.floor(frameCount / 12) % 2 === 0;
+        const drawSafetyCone = (cx, cy) => {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(cx - 3, cy + 22, 18, 4);
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + 22);
+          ctx.lineTo(cx + 6, cy + 4);
+          ctx.lineTo(cx + 12, cy + 22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(cx + 2, cy + 15);
+          ctx.lineTo(cx + 4, cy + 10);
+          ctx.lineTo(cx + 8, cy + 10);
+          ctx.lineTo(cx + 10, cy + 15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = blink ? '#ef4444' : '#facc15';
+          ctx.beginPath();
+          ctx.arc(cx + 6, cy + 3, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (blink) {
+            ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        };
+        for (const gap of pitGaps) {
+          drawSafetyCone(gap.pitX - 18, gap.pitY - 24);
+          drawSafetyCone(gap.pitEndX + 6, gap.pitY - 24);
+        }
+      }
+
       // Dibujar Bloques Misteriosos [?]
       for (const mb of mysteryBlocks) {
         const by = mb.y - mb.bounce;
@@ -2965,9 +3219,402 @@
         }
       }
 
-      // Dibujar Enemigos: Quirquincho riojano + Solcitos de Calor Riojano
+      // Dibujar Enemigos y Fauna Riojana: Lagarto colorado + Quirquincho + Solcitos de Calor Riojano
       for (const en of enemies) {
         if (!en.alive) continue;
+
+        // Renderizado del Lagarto colorado riojano (terracota/naranja con cresta de púas, pliegues y cola curva)
+        if (en.type === 'lagarto') {
+          ctx.save();
+          const cx = en.x + en.w / 2;
+          const cy = en.y + en.h / 2;
+          const groundY = en.y + en.h;
+          const facing = en.facing || -1;
+          const isFleeing = en.state === 'flee';
+          const isAlert = en.state === 'alert';
+          const breath = (!isFleeing) ? Math.sin(frameCount * 0.11) * 0.9 : 0;
+          const runPhase = en.runPhase || 0;
+          const strideA = isFleeing ? Math.sin(runPhase) : 0;
+          const strideB = isFleeing ? Math.cos(runPhase) : 0;
+          const runBob = (isFleeing && en.grounded) ? Math.abs(Math.sin(runPhase)) * 2.2 : 0;
+
+          // Sombra proyectada en la plataforma inferior (se achica al saltar)
+          let shadowY = groundY;
+          if (!en.grounded) {
+            let bestY = Infinity;
+            for (const plat of platforms) {
+              if (cx >= plat.x - 10 && cx <= plat.x + plat.w + 10 && plat.y >= groundY - 6 && plat.y < bestY) {
+                bestY = plat.y;
+              }
+            }
+            shadowY = bestY < Infinity ? bestY : null;
+          }
+          if (shadowY !== null) {
+            const hAbove = Math.max(0, shadowY - groundY);
+            const sScale = Math.max(0.32, 1 - hAbove / 170);
+            ctx.fillStyle = `rgba(15, 23, 42, ${(0.32 * sScale).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, shadowY + 1, (isFleeing ? 25 : 23) * sScale, 4 * sScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.translate(cx, cy + 2 - runBob);
+          ctx.scale(facing, 1);
+
+          // Líneas sutiles de velocidad al escapar corriendo
+          if (isFleeing) {
+            ctx.strokeStyle = 'rgba(255, 237, 213, 0.72)';
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = 'round';
+            const streakShift = (frameCount % 6) * 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-34 - streakShift, -6);
+            ctx.lineTo(-46 - streakShift, -6);
+            ctx.moveTo(-30 - streakShift, 3);
+            ctx.lineTo(-42 - streakShift, 3);
+            ctx.stroke();
+          }
+
+          // 1. COLA LARGA CURVADA (escamosa terracota, sin cruces; se levanta y ondula rápido al correr)
+          const tailWag = isFleeing
+            ? Math.sin(runPhase * 1.35) * 4.2
+            : Math.sin(frameCount * 0.08) * 1.6;
+          const traceTailPath = () => {
+            ctx.beginPath();
+            if (isFleeing) {
+              ctx.moveTo(-12, -1);
+              ctx.quadraticCurveTo(-26, -3 + tailWag * 0.4, -40, -9 + tailWag);
+              ctx.quadraticCurveTo(-27, 4 + tailWag * 0.4, -12, 6.5);
+            } else {
+              ctx.moveTo(-11, 0.5);
+              ctx.quadraticCurveTo(-23, 3.5, -34, -9 + tailWag);
+              ctx.quadraticCurveTo(-36.5, -10.5 + tailWag, -34.5, -6.5 + tailWag);
+              ctx.quadraticCurveTo(-25, 9.5, -11, 8.5);
+            }
+            ctx.closePath();
+          };
+          ctx.save();
+          ctx.fillStyle = '#b93c14';
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.6;
+          traceTailPath();
+          ctx.fill();
+          // Bandas oscuras recortadas dentro de la cola
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(67, 20, 7, 0.52)';
+          ctx.lineWidth = 1.7;
+          for (const tx of [-17, -23, -29]) {
+            ctx.beginPath();
+            ctx.moveTo(tx, -12);
+            ctx.lineTo(tx + 2, 12);
+            ctx.stroke();
+          }
+          ctx.restore();
+          traceTailPath();
+          ctx.stroke();
+          ctx.restore();
+
+          // 2. PATAS DEL LADO LEJANO (más oscuras para profundidad, con forma natural y dedos)
+          const backHindAng = isFleeing ? -strideA * 0.55 : -0.15;
+          ctx.save();
+          ctx.translate(-11, 5.5);
+          ctx.rotate(backHindAng);
+          ctx.fillStyle = '#6b220e';
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-3, -2);
+          ctx.quadraticCurveTo(-5, 3, -2, 8.5);
+          ctx.lineTo(3, 8.5);
+          ctx.quadraticCurveTo(3.5, 3, 2, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          const backFrontAng = isFleeing ? strideA * 0.58 : 0.12;
+          ctx.save();
+          ctx.translate(10, 4.5);
+          ctx.rotate(backFrontAng);
+          ctx.fillStyle = '#6b220e';
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-2.5, -2);
+          ctx.quadraticCurveTo(-3.5, 3, -1, 9);
+          ctx.lineTo(4, 9);
+          ctx.quadraticCurveTo(4.5, 3, 2.5, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // 3. CRESTA DE PÚAS DORSALES (anclada al lomo y la nuca como en la foto!)
+          const crestLift = isAlert ? 1.8 : 0;
+          ctx.fillStyle = '#fde68a';
+          ctx.strokeStyle = '#7c2d12';
+          ctx.lineWidth = 1.05;
+          const spineSpecs = isFleeing
+            ? [
+                [-11, -3.5, 3.0], [-7.5, -4.6, 3.5], [-4, -5.3, 4.0],
+                [-0.5, -5.7, 4.4], [3, -5.9, 4.8], [6.5, -6.1, 5.0], [10, -6.4, 4.6]
+              ]
+            : [
+                [-10, -2.5, 2.8], [-6.5, -4.2, 3.3], [-3, -5.6, 3.8],
+                [0.5, -6.8, 4.3], [4, -7.8, 4.9], [7.2, -9.2, 5.4], [10.4, -10.5, 5.1]
+              ];
+          for (const [sx, sy, sh] of spineSpecs) {
+            const lean = isFleeing ? -2.2 : -0.9;
+            const tipH = sh + crestLift * 0.5;
+            ctx.beginPath();
+            ctx.moveTo(sx - 1.7, sy + 2.4 - breath * 0.45);
+            ctx.lineTo(sx + lean, sy - tipH - breath * 0.45);
+            ctx.lineTo(sx + 1.8, sy + 2.0 - breath * 0.45);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // 4. CUERPO ESCAMOSO TERRACOTA / NARANJA PROFUNDO (conectado suavemente al cuello)
+          const bodyPitch = isFleeing ? 0.04 : -0.15;
+          ctx.save();
+          ctx.rotate(bodyPitch);
+
+          const bodyGrad = ctx.createLinearGradient(0, -10, 0, 11);
+          bodyGrad.addColorStop(0, '#f97316');
+          bodyGrad.addColorStop(0.45, '#d94e1f');
+          bodyGrad.addColorStop(1, '#7c2d12');
+          ctx.fillStyle = bodyGrad;
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(-1, 2 - breath * 0.4, isFleeing ? 18 : 16.5, isFleeing ? 7.4 : 9.0, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Brillo cálido solar en el lomo + textura de escamas
+          ctx.fillStyle = 'rgba(253, 186, 116, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(-2, -3.5 - breath * 0.4, 11, 2.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(92, 29, 12, 0.52)';
+          ctx.lineWidth = 1.0;
+          for (const sx of [-10, -5, 0, 5]) {
+            ctx.beginPath();
+            ctx.arc(sx, 0.5 - breath * 0.3, 2.5, 0.25, Math.PI - 0.25);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(sx + 2.2, 4 - breath * 0.3, 2.2, 0.25, Math.PI - 0.25);
+            ctx.stroke();
+          }
+
+          // Pliegues característicos de piel en el cuello / papada (como en la foto!)
+          ctx.strokeStyle = '#5c1d0c';
+          ctx.lineWidth = 1.45;
+          ctx.beginPath();
+          ctx.moveTo(8.5, -4.5);
+          ctx.quadraticCurveTo(6.5, 2, 9.8, 8.2);
+          ctx.moveTo(11.8, -3.5);
+          ctx.quadraticCurveTo(10.2, 2.5, 13.0, 7.8);
+          ctx.stroke();
+          ctx.restore();
+
+          // 5. CABEZA ESCULPIDA DE LAGARTO COLORADO (cuello grueso, papada escamosa y ojo brillante)
+          ctx.save();
+          const headX = isFleeing ? 16 : 13.5;
+          const headY = (isFleeing ? -2.2 : -6.2) - breath * 0.55 - (isAlert ? 1.6 : 0);
+          ctx.translate(headX, headY);
+          if (isFleeing) ctx.rotate(0.06);
+          else if (isAlert) ctx.rotate(-0.14);
+
+          // Lengüita bífida ocasional mientras toma sol
+          if (!isFleeing && !isAlert && (en.tongueTimer || 0) > 0) {
+            const tExt = Math.sin(((en.tongueTimer) / 16) * Math.PI) * 6.5;
+            ctx.strokeStyle = '#f43f5e';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(11.5, 2.8);
+            ctx.lineTo(11.5 + tExt, 3.1);
+            ctx.moveTo(11.5 + tExt, 3.1);
+            ctx.lineTo(11.5 + tExt + 2.2, 1.7);
+            ctx.moveTo(11.5 + tExt, 3.1);
+            ctx.lineTo(11.5 + tExt + 2.2, 4.6);
+            ctx.stroke();
+          }
+
+          // Cuello / papada conectando suave con la cabeza
+          const headGrad = ctx.createLinearGradient(-4, -7, 10, 9);
+          headGrad.addColorStop(0, '#fb923c');
+          headGrad.addColorStop(0.5, '#ea580c');
+          headGrad.addColorStop(1, '#9a3412');
+          ctx.fillStyle = headGrad;
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.7;
+          ctx.beginPath();
+          ctx.moveTo(-7.5, -3.5);
+          ctx.quadraticCurveTo(2, -8, 10.8, -3.5);    // Frente y hocico superior
+          ctx.quadraticCurveTo(15, -1, 14, 3.0);      // Punta del hocico romo
+          ctx.quadraticCurveTo(8.5, 6.2, 1.8, 7.6);   // Mandíbula / papada prominente
+          ctx.quadraticCurveTo(-5.5, 8.8, -8.5, 3.2); // Base gruesa del cuello
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Pliegue de papada en el borde trasero de la cabeza
+          ctx.strokeStyle = '#5c1d0c';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-4.5, -2.5);
+          ctx.quadraticCurveTo(-6.2, 2.2, -3.2, 6.8);
+          ctx.stroke();
+
+          // Línea de la boca reptil
+          ctx.strokeStyle = '#431407';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(13.2, 2.2);
+          ctx.quadraticCurveTo(7.5, 3.6, 1.5, 3.0);
+          ctx.stroke();
+
+          // Escamas marcadas en el cachete / mandíbula
+          ctx.fillStyle = 'rgba(254, 215, 170, 0.36)';
+          ctx.beginPath();
+          ctx.ellipse(3.0, 4.4, 4.2, 1.7, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Fosa nasal
+          ctx.fillStyle = '#2a0f08';
+          ctx.beginPath();
+          ctx.arc(10.6, -0.8, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ceja escamosa y ojo expresivo
+          const isBlinking = !isFleeing && !isAlert && (en.blinkTimer || 90) <= 0;
+          ctx.fillStyle = '#9a3412';
+          ctx.beginPath();
+          ctx.ellipse(3.8, -2.5, 3.3, 2.6, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isBlinking) {
+            ctx.strokeStyle = '#2a0f08';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(1.4, -2.2);
+            ctx.lineTo(6.2, -2.2);
+            ctx.stroke();
+          } else {
+            if (isAlert) {
+              ctx.fillStyle = '#fef3c7';
+              ctx.beginPath();
+              ctx.arc(4.0, -2.3, 2.7, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(4.2, -2.3, isAlert ? 1.8 : 2.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(4.8, -3.0, 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // 6. PATAS DEL PRIMER PLANO (musculosas, articuladas con codo/rodilla y garras apoyadas)
+          // Pata trasera delantera
+          const hindSwing = isFleeing ? strideA * 0.62 : 0;
+          const hindLift = isFleeing ? Math.max(0, strideB * 3.5) : 0;
+          ctx.save();
+          ctx.translate(-12.5, 4.5 - hindLift);
+          ctx.rotate(hindSwing);
+          ctx.fillStyle = '#c2410c';
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.5;
+          // Muslo potente
+          ctx.beginPath();
+          ctx.ellipse(0, 0.5, 5.4, 4.6, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Pantorrilla + pie
+          ctx.fillStyle = '#9a3412';
+          ctx.beginPath();
+          ctx.moveTo(-2.8, 3.2);
+          ctx.lineTo(-1.8, 9.0);
+          ctx.lineTo(3.6, 9.2);
+          ctx.lineTo(2.4, 3.0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Dedos con garras oscuras
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-1.2, 9.0); ctx.lineTo(-2.6, 10.6);
+          ctx.moveTo(1.2, 9.2); ctx.lineTo(2.0, 10.8);
+          ctx.moveTo(3.4, 9.0); ctx.lineTo(5.4, 10.2);
+          ctx.stroke();
+          ctx.restore();
+
+          // Pata delantera principal (fuerte brazo arqueado con codo y dedos extendidos hacia adelante)
+          const frontSwing = isFleeing ? -strideA * 0.65 : 0;
+          const frontLift = isFleeing ? Math.max(0, -strideB * 3.8) : 0;
+          ctx.save();
+          ctx.translate(6.5, 3.8 - frontLift);
+          ctx.rotate(frontSwing);
+          ctx.fillStyle = '#ea580c';
+          ctx.strokeStyle = '#2a0f08';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-2.5, -3.2);
+          ctx.quadraticCurveTo(-7.2, 1.5, -3.2, 9.2);
+          ctx.lineTo(2.8, 9.5);
+          ctx.quadraticCurveTo(3.2, 3.2, 3.0, -2.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Brillo escamoso del brazo
+          ctx.fillStyle = 'rgba(253, 186, 116, 0.38)';
+          ctx.beginPath();
+          ctx.ellipse(-2.0, 1.2, 1.8, 3.4, 0.18, 0, Math.PI * 2);
+          ctx.fill();
+          // Mano y garras apoyadas hacia adelante
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 1.3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-2.2, 9.3); ctx.lineTo(-3.6, 10.8);
+          ctx.moveTo(0.4, 9.5); ctx.lineTo(1.6, 11.0);
+          ctx.moveTo(2.6, 9.3); ctx.lineTo(5.4, 10.4);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.restore();
+
+          // Signo "¡!" cómic encima de la cabeza durante el susto inicial
+          if (isAlert) {
+            ctx.save();
+            const popScale = 1 + Math.sin((14 - en.alertTimer) * 0.35) * 0.16;
+            ctx.translate(cx + facing * 14, en.y - 16);
+            ctx.scale(popScale, popScale);
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#431407';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#dc2626';
+            ctx.font = 'bold 11px ' + PIXEL_FONT;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('!', 0.5, 1);
+            ctx.restore();
+          }
+          continue;
+        }
 
         // Renderizado del Quirquincho (caminando o hecho bolita rodando)
         if (en.type === 'quirquincho') {

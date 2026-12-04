@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
 
@@ -297,10 +297,10 @@
   <div class="modal-overlay" id="pauseModal">
     <div class="modal-box" style="max-width:440px; text-align:center;">
       <div class="modal-title">⏸ Juego en Pausa</div>
-      <div class="modal-sub">Presioná <strong>ESC</strong> o <strong>Continuar</strong> para volver a la partida.</div>
+      <div class="modal-sub">Llevás <strong id="pauseScoreText" style="color:var(--accent-yellow);font-size:1.05rem;">0 pts</strong>. Podés continuar o cargar tus puntos en el ranking semanal.</div>
       <div class="modal-actions" style="flex-direction:column; gap:10px; margin-top:18px;">
         <button type="button" class="btn btn-pink" id="btnResumeGame" style="width:100%;">▶ Continuar Partida</button>
-        <button type="button" class="btn btn-cyan" id="btnPauseRestart" style="width:100%;">🔄 Reiniciar Nivel</button>
+        <button type="button" class="btn btn-cyan" id="btnPauseSaveScore" style="width:100%;">🏆 Cargar tus Puntos</button>
         <button type="button" class="btn btn-yellow" id="btnPauseHome" style="width:100%;">🏠 Volver al Inicio</button>
       </div>
     </div>
@@ -327,11 +327,28 @@
         </div>
         <div id="scoreFormError" class="admin-error-msg" style="display:none;"></div>
         <div class="modal-actions modal-end-actions">
-          <button type="button" class="btn btn-cyan" id="closeRegisterBtn">🔄 Jugar de Nuevo</button>
           <button type="submit" class="btn btn-pink" id="btnSaveScore">🏆 Cargar Puntos Semanales</button>
+          <button type="button" class="btn btn-cyan" id="btnPlayAgain">🔄 Jugar de nuevo</button>
           <button type="button" class="btn btn-yellow" id="btnEndHome">🏠 Inicio</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADVERTENCIA AL JUGAR DE NUEVO SIN CARGAR PUNTOS -->
+  <div class="modal-overlay" id="replayConfirmModal" style="z-index:50020;">
+    <div class="modal-box replay-warn-box">
+      <div class="modal-title" style="color:#facc15;">⚠️ ¡No vas a cargar tus puntos!</div>
+      <div class="modal-sub" id="replayWarnText" style="color:#e2e8f0; line-height:1.5; margin-bottom:14px;">
+        Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking semanal.
+      </div>
+      <div class="replay-warn-note">
+        🏆 Para participar por premios de la semana, primero cargá tus puntos.
+      </div>
+      <div class="modal-actions modal-end-actions" style="margin-top:16px;">
+        <button type="button" class="btn btn-pink" id="btnCancelReplay">🏆 Volver y Cargar Puntos</button>
+        <button type="button" class="btn btn-warn-outline" id="btnConfirmReplay">🔄 Jugar de nuevo</button>
+      </div>
     </div>
   </div>
 
@@ -508,10 +525,10 @@
   <script src="edicion.js"></script>
 
   <!-- 2. PARTE DE LÓGICA: Motor de física, colisiones, renderizado y audio -->
-  <script src="logica.js"></script>
+  <script src="logica.js?v=5"></script>
 
   <!-- 3. PARTE DE JUEGO: Bucle principal, pantallas, controles y modales -->
-  <script src="juego.js"></script>
+  <script src="juego.js?v=6"></script>
 
   <!-- 4. SERVICIO FIREBASE: Ranking en vivo (Firestore) y Login Admin (Firebase Auth) -->
   <script type="module" src="firebase-service.js"></script>

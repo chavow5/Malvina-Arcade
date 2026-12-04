@@ -153,12 +153,103 @@
      * 7. MODALES: REGISTRO DE PUNTAJE, CUPÓN Y PANEL ADMIN
      **************************************************************/
     const registerModal = document.getElementById('registerModal');
+    const replayConfirmModal = document.getElementById('replayConfirmModal');
     const adminModal = document.getElementById('adminModal');
+    let registerModalLockUntil = 0;
+    let replayConfirmLockUntil = 0;
+    let pauseModalLockUntil = 0;
+    const REGISTER_MODAL_LOCK_MS = 900;
+    const REPLAY_CONFIRM_LOCK_MS = 350;
+    const PAUSE_MODAL_LOCK_MS = 350;
 
-    function openEndModal(isVictory) {
-      document.getElementById('modalTitle').textContent = isVictory
-        ? '🏆 ¡Completaste MALVINAS ARCADE!'
-        : '🍨 ¡Fin de la Partida!';
+    function goToTitleScreen() {
+      if (replayConfirmModal) replayConfirmModal.classList.remove('active');
+      if (registerModal) registerModal.classList.remove('active');
+      if (pauseModal) pauseModal.classList.remove('active');
+      if (rankingModal) rankingModal.classList.remove('active');
+      registerModalLockUntil = 0;
+      replayConfirmLockUntil = 0;
+      pauseModalLockUntil = 0;
+      resetAllInputs();
+      if (typeof gameState !== 'undefined') gameState = 'TITLE';
+      showArcadeScreen('title');
+    }
+
+    function openReplayConfirmModal() {
+      if (!replayConfirmModal) {
+        restartFullGame();
+        return;
+      }
+      const warnText = document.getElementById('replayWarnText');
+      if (warnText) {
+        if (typeof score === 'number' && score > 0) {
+          warnText.innerHTML = `Si jugás de nuevo ahora, vas a perder los <strong style="color:#facc15;">${score} pts</strong> de esta partida y <strong>no se van a cargar</strong> en el ranking semanal.`;
+        } else {
+          warnText.innerHTML = 'Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking semanal.';
+        }
+      }
+      replayConfirmLockUntil = performance.now() + REPLAY_CONFIRM_LOCK_MS;
+      replayConfirmModal.classList.add('active');
+      if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+      const btnCancel = document.getElementById('btnCancelReplay');
+      setTimeout(() => {
+        if (replayConfirmModal && replayConfirmModal.classList.contains('active') && btnCancel) {
+          btnCancel.focus();
+        }
+      }, 40);
+    }
+
+    function closeReplayConfirmModal() {
+      if (replayConfirmModal) replayConfirmModal.classList.remove('active');
+      replayConfirmLockUntil = 0;
+      if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+      const nameInput = document.getElementById('playerName');
+      if (registerModal && registerModal.classList.contains('active') && nameInput) {
+        setTimeout(() => nameInput.focus(), 40);
+      }
+    }
+
+    function restartFullGame() {
+      if (replayConfirmModal) replayConfirmModal.classList.remove('active');
+      if (registerModal) registerModal.classList.remove('active');
+      if (pauseModal) pauseModal.classList.remove('active');
+      if (rankingModal) rankingModal.classList.remove('active');
+      registerModalLockUntil = 0;
+      replayConfirmLockUntil = 0;
+      pauseModalLockUntil = 0;
+      resetAllInputs();
+      ensureFullscreen();
+      startOfficialGame(1);
+    }
+
+    function openEndModal(isVictory, options = {}) {
+      const fromPause = Boolean(options && options.fromPause);
+      const customTitle = options && options.title ? options.title : null;
+      const lockMs = (options && typeof options.lockMs === 'number')
+        ? options.lockMs
+        : (fromPause ? 300 : REGISTER_MODAL_LOCK_MS);
+
+      resetAllInputs();
+      if (typeof BGM !== 'undefined' && BGM.stop) BGM.stop();
+      if (replayConfirmModal) replayConfirmModal.classList.remove('active');
+      if (pauseModal) pauseModal.classList.remove('active');
+      if (rankingModal) rankingModal.classList.remove('active');
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+
+      const titleEl = document.getElementById('modalTitle');
+      if (titleEl) {
+        if (customTitle) {
+          titleEl.textContent = customTitle;
+        } else if (fromPause) {
+          titleEl.textContent = '🏆 ¡Cargá tus Puntos!';
+        } else {
+          titleEl.textContent = isVictory
+            ? '🏆 ¡Completaste MALVINAS ARCADE!'
+            : '🍨 ¡Fin de la Partida!';
+        }
+      }
       document.getElementById('finalScoreText').textContent = score + ' pts';
 
       const couponBox = document.getElementById('couponBox');
@@ -183,34 +274,63 @@
         errBox.textContent = '';
       }
 
+      registerModalLockUntil = performance.now() + lockMs;
       registerModal.classList.add('active');
 
       setTimeout(() => {
-        if (nameInput) {
+        if (registerModal && registerModal.classList.contains('active') && nameInput) {
           nameInput.focus();
         }
-      }, 60);
+      }, fromPause ? 60 : 180);
     }
 
-    function restartFullGame() {
-      if (registerModal) registerModal.classList.remove('active');
-      ensureFullscreen();
-      startOfficialGame(1);
+    const btnPlayAgain = document.getElementById('btnPlayAgain');
+    if (btnPlayAgain) {
+      btnPlayAgain.addEventListener('click', (e) => {
+        if (performance.now() < registerModalLockUntil) {
+          e.preventDefault();
+          return;
+        }
+        openReplayConfirmModal();
+      });
     }
 
-    document.getElementById('closeRegisterBtn').addEventListener('click', restartFullGame);
+    const btnCancelReplay = document.getElementById('btnCancelReplay');
+    if (btnCancelReplay) {
+      btnCancelReplay.addEventListener('click', (e) => {
+        if (performance.now() < replayConfirmLockUntil) {
+          e.preventDefault();
+          return;
+        }
+        closeReplayConfirmModal();
+      });
+    }
+
+    const btnConfirmReplay = document.getElementById('btnConfirmReplay');
+    if (btnConfirmReplay) {
+      btnConfirmReplay.addEventListener('click', (e) => {
+        if (performance.now() < replayConfirmLockUntil) {
+          e.preventDefault();
+          return;
+        }
+        restartFullGame();
+      });
+    }
 
     const btnEndHome = document.getElementById('btnEndHome');
     if (btnEndHome) {
-      btnEndHome.addEventListener('click', () => {
-        if (registerModal) registerModal.classList.remove('active');
-        showArcadeScreen('title');
+      btnEndHome.addEventListener('click', (e) => {
+        if (performance.now() < registerModalLockUntil) {
+          e.preventDefault();
+          return;
+        }
+        goToTitleScreen();
       });
     }
 
     document.getElementById('manualRegisterBtn').addEventListener('click', () => {
       gameState = 'GAMEOVER';
-      openEndModal(false);
+      openEndModal(false, { title: '🏆 Registrar mi Récord', lockMs: 250 });
     });
 
     document.getElementById('scoreForm').addEventListener('submit', async (e) => {
@@ -243,12 +363,15 @@
 
       try {
         await saveScoreToRanking(name, contact, score);
+        if (typeof score !== 'undefined') score = 0;
+        if (typeof conesCollected !== 'undefined') conesCollected = 0;
+        if (typeof updateHud === 'function') updateHud();
         if (nameInput) nameInput.value = '';
         if (contactInput) contactInput.value = '';
         if (typeof showExperienceToast === 'function') {
           showExperienceToast('🏆 ¡Tus puntos se guardaron en el ranking semanal!', 4000);
         }
-        restartFullGame();
+        goToTitleScreen();
       } catch (err) {
         console.error('[Juego] Error al guardar puntaje:', err);
         if (errBox) {
@@ -542,16 +665,22 @@
       if (typeof BGM !== 'undefined' && BGM.stop) BGM.stop();
       if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
       if (pauseModal) {
+        const pauseScoreText = document.getElementById('pauseScoreText');
+        if (pauseScoreText) {
+          pauseScoreText.textContent = (typeof score !== 'undefined' ? score : 0) + ' pts';
+        }
+        pauseModalLockUntil = performance.now() + PAUSE_MODAL_LOCK_MS;
         pauseModal.classList.add('active');
         setTimeout(() => {
           const btnResume = document.getElementById('btnResumeGame');
-          if (btnResume) btnResume.focus();
+          if (pauseModal && pauseModal.classList.contains('active') && btnResume) btnResume.focus();
         }, 40);
       }
     }
 
     function resumeGame() {
       if (typeof gameState === 'undefined' || gameState !== 'PAUSED') return;
+      pauseModalLockUntil = 0;
       if (pauseModal) pauseModal.classList.remove('active');
       if (typeof lastFrameTime !== 'undefined') lastFrameTime = 0;
       if (typeof frameAccumulator !== 'undefined') frameAccumulator = 0;
@@ -576,6 +705,10 @@
         if (loadingTimerId) { clearTimeout(loadingTimerId); loadingTimerId = null; }
         if (loadingIntervalId) { clearInterval(loadingIntervalId); loadingIntervalId = null; }
         if (pauseModal) pauseModal.classList.remove('active');
+        if (replayConfirmModal) replayConfirmModal.classList.remove('active');
+        if (registerModal) registerModal.classList.remove('active');
+        resetAllInputs();
+        if (typeof gameState !== 'undefined') gameState = 'TITLE';
         if (arcadeTitleScreen) arcadeTitleScreen.style.display = 'block';
         if (arcadeGameScreen) arcadeGameScreen.style.display = 'none';
         if (arcadeLoadingScreen) arcadeLoadingScreen.style.display = 'none';
@@ -840,29 +973,33 @@
 
     const btnResumeGame = document.getElementById('btnResumeGame');
     if (btnResumeGame) {
-      btnResumeGame.addEventListener('click', resumeGame);
+      btnResumeGame.addEventListener('click', () => {
+        if (performance.now() < pauseModalLockUntil) return;
+        resumeGame();
+      });
     }
 
-    const btnPauseRestart = document.getElementById('btnPauseRestart');
-    if (btnPauseRestart) {
-      btnPauseRestart.addEventListener('click', () => {
+    const btnPauseSaveScore = document.getElementById('btnPauseSaveScore');
+    if (btnPauseSaveScore) {
+      btnPauseSaveScore.addEventListener('click', () => {
+        if (performance.now() < pauseModalLockUntil) return;
         if (pauseModal) pauseModal.classList.remove('active');
-        startOfficialGame(currentLevel);
+        gameState = 'GAMEOVER';
+        openEndModal(false, { fromPause: true, title: '🏆 ¡Cargá tus Puntos!' });
       });
     }
 
     const btnPauseHome = document.getElementById('btnPauseHome');
     if (btnPauseHome) {
       btnPauseHome.addEventListener('click', () => {
-        if (pauseModal) pauseModal.classList.remove('active');
-        gameState = 'TITLE';
-        showArcadeScreen('title');
+        if (performance.now() < pauseModalLockUntil) return;
+        goToTitleScreen();
       });
     }
 
     const btnGameHome = document.getElementById('btnGameHome');
     if (btnGameHome) {
-      btnGameHome.addEventListener('click', () => showArcadeScreen('title'));
+      btnGameHome.addEventListener('click', () => goToTitleScreen());
     }
 
     const btnGameConfig = document.getElementById('btnGameConfig');
@@ -994,21 +1131,30 @@
       }
     });
 
-    // Navegación fluida por teclado para el Modal de Fin de Partida / Registro
+    // Navegación fluida por teclado para el Modal de Fin de Partida / Cargar Puntos
     function handleRegisterModalKeys(e) {
       const nameInput = document.getElementById('playerName');
       const contactInput = document.getElementById('playerContact');
-      const btnRestart = document.getElementById('closeRegisterBtn');
       const btnSave = document.getElementById('btnSaveScore');
+      const btnReplay = document.getElementById('btnPlayAgain');
       const btnHome = document.getElementById('btnEndHome');
+      const actionBtns = [btnSave, btnReplay, btnHome].filter(Boolean);
 
       const isInput = (document.activeElement && document.activeElement.tagName === 'INPUT');
       const activeEl = document.activeElement;
+      const isLocked = performance.now() < registerModalLockUntil;
 
-      // ESCAPE -> Reiniciar partida rápido
+      // ESCAPE -> Nunca cerrar ni reiniciar por accidente (evita que se olviden de cargar puntos)
       if (e.key === 'Escape' || e.code === 'Escape') {
         e.preventDefault();
-        restartFullGame();
+        return;
+      }
+
+      // Evitar que toques rápidos al terminar la partida disparen botones o salteen la carga de puntos
+      if (isLocked) {
+        if (!isInput || ['Enter', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.code === 'Enter') {
+          e.preventDefault();
+        }
         return;
       }
 
@@ -1018,8 +1164,8 @@
         if (activeEl === nameInput) {
           if (contactInput) contactInput.focus();
         } else if (activeEl === contactInput) {
-          if (btnRestart) btnRestart.focus();
-        } else if ([btnRestart, btnSave, btnHome].includes(activeEl)) {
+          if (btnSave) btnSave.focus();
+        } else if (actionBtns.includes(activeEl)) {
           if (nameInput) nameInput.focus();
         } else {
           if (nameInput) nameInput.focus();
@@ -1032,10 +1178,10 @@
       if (e.key === 'ArrowUp' || (!isInput && e.code === 'KeyW')) {
         e.preventDefault();
         if (activeEl === nameInput) {
-          if (btnRestart) btnRestart.focus();
+          if (btnSave) btnSave.focus();
         } else if (activeEl === contactInput) {
           if (nameInput) nameInput.focus();
-        } else if ([btnRestart, btnSave, btnHome].includes(activeEl)) {
+        } else if (actionBtns.includes(activeEl)) {
           if (contactInput) contactInput.focus();
         } else {
           if (contactInput) contactInput.focus();
@@ -1044,34 +1190,22 @@
         return;
       }
 
-      // FLECHA DERECHA / D (solo cuando no está en input, cambia entre botones)
+      // FLECHA DERECHA / D (solo cuando no está en input, alterna entre Cargar Puntos, Jugar de nuevo e Inicio)
       if (!isInput && (e.key === 'ArrowRight' || e.code === 'KeyD')) {
         e.preventDefault();
-        if (activeEl === btnRestart) {
-          if (btnSave) btnSave.focus();
-        } else if (activeEl === btnSave) {
-          if (btnHome) btnHome.focus();
-        } else if (activeEl === btnHome) {
-          if (btnRestart) btnRestart.focus();
-        } else {
-          if (btnRestart) btnRestart.focus();
-        }
+        const curIdx = actionBtns.indexOf(activeEl);
+        const nextBtn = curIdx === -1 ? actionBtns[0] : actionBtns[(curIdx + 1) % actionBtns.length];
+        if (nextBtn) nextBtn.focus();
         if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
         return;
       }
 
-      // FLECHA IZQUIERDA / A (solo cuando no está en input, cambia entre botones)
+      // FLECHA IZQUIERDA / A (solo cuando no está en input, alterna entre Cargar Puntos, Jugar de nuevo e Inicio)
       if (!isInput && (e.key === 'ArrowLeft' || e.code === 'KeyA')) {
         e.preventDefault();
-        if (activeEl === btnRestart) {
-          if (btnHome) btnHome.focus();
-        } else if (activeEl === btnSave) {
-          if (btnRestart) btnRestart.focus();
-        } else if (activeEl === btnHome) {
-          if (btnSave) btnSave.focus();
-        } else {
-          if (btnRestart) btnRestart.focus();
-        }
+        const curIdx = actionBtns.indexOf(activeEl);
+        const prevBtn = curIdx === -1 ? actionBtns[0] : actionBtns[(curIdx - 1 + actionBtns.length) % actionBtns.length];
+        if (prevBtn) prevBtn.focus();
         if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
         return;
       }
@@ -1098,22 +1232,21 @@
           if (soundEnabled && typeof SFX !== 'undefined' && SFX.select) SFX.select();
           return;
         }
-        if (activeEl === btnRestart) {
+        if (activeEl === btnReplay) {
           e.preventDefault();
-          restartFullGame();
+          openReplayConfirmModal();
           return;
         }
         if (activeEl === btnHome) {
           e.preventDefault();
-          if (registerModal) registerModal.classList.remove('active');
-          showArcadeScreen('title');
+          goToTitleScreen();
           return;
         }
         if (activeEl === btnSave) {
           return;
         }
         e.preventDefault();
-        if (btnRestart) btnRestart.click();
+        if (nameInput) nameInput.focus();
         return;
       }
     }
@@ -1127,9 +1260,15 @@
         if (activeModal.id === 'pauseModal') {
           const pauseBtns = [
             document.getElementById('btnResumeGame'),
-            document.getElementById('btnPauseRestart'),
+            document.getElementById('btnPauseSaveScore'),
             document.getElementById('btnPauseHome')
           ].filter(Boolean);
+          if (performance.now() < pauseModalLockUntil) {
+            if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'].includes(e.key) || ['KeyW', 'KeyS', 'KeyP', 'Space', 'Enter', 'Escape'].includes(e.code)) {
+              e.preventDefault();
+            }
+            return;
+          }
           if (e.key === 'ArrowDown' || e.code === 'KeyS') {
             e.preventDefault();
             const idx = pauseBtns.indexOf(document.activeElement);
@@ -1161,6 +1300,48 @@
           }
           return;
         }
+        if (activeModal.id === 'replayConfirmModal') {
+          const warnBtns = [
+            document.getElementById('btnCancelReplay'),
+            document.getElementById('btnConfirmReplay')
+          ].filter(Boolean);
+          if (performance.now() < replayConfirmLockUntil) {
+            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' ', 'Escape'].includes(e.key)) {
+              e.preventDefault();
+            }
+            return;
+          }
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.code === 'KeyD' || e.code === 'KeyS') {
+            e.preventDefault();
+            const idx = warnBtns.indexOf(document.activeElement);
+            const next = warnBtns[(idx + 1 + warnBtns.length) % warnBtns.length];
+            if (next) next.focus();
+            if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
+            return;
+          }
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.code === 'KeyA' || e.code === 'KeyW') {
+            e.preventDefault();
+            const idx = warnBtns.indexOf(document.activeElement);
+            const prev = warnBtns[(idx <= 0 ? warnBtns.length - 1 : idx - 1)];
+            if (prev) prev.focus();
+            if (soundEnabled && typeof SFX !== 'undefined' && SFX.cursor) SFX.cursor();
+            return;
+          }
+          if (e.key === 'Enter' || e.code === 'Enter') {
+            e.preventDefault();
+            if (warnBtns.includes(document.activeElement)) {
+              document.activeElement.click();
+            } else if (warnBtns[0]) {
+              warnBtns[0].focus();
+            }
+            return;
+          }
+          if (e.key === 'Escape' || e.code === 'Escape') {
+            e.preventDefault();
+            closeReplayConfirmModal();
+          }
+          return;
+        }
         if (activeModal.id === 'registerModal') {
           handleRegisterModalKeys(e);
           return;
@@ -1177,7 +1358,7 @@
           return;
         }
         if ((e.key === 'Enter' || e.code === 'Enter') && document.activeElement && document.activeElement.tagName !== 'INPUT') {
-          const closeBtn = activeModal.querySelector('#closeRankingBtn, #closeConfigBtn, #btnCloseQrModal, #closeAdminBtn, #closeRegisterBtn');
+          const closeBtn = activeModal.querySelector('#closeRankingBtn, #closeConfigBtn, #btnCloseQrModal, #closeAdminBtn');
           if (closeBtn) {
             e.preventDefault();
             closeBtn.click();
@@ -1287,7 +1468,14 @@
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
           if (modal.id === 'pauseModal') {
+            if (performance.now() < pauseModalLockUntil) return;
             resumeGame();
+          } else if (modal.id === 'replayConfirmModal') {
+            if (performance.now() < replayConfirmLockUntil) return;
+            closeReplayConfirmModal();
+          } else if (modal.id === 'registerModal') {
+            // No cerrar al tocar afuera para evitar que se olviden de cargar los puntos
+            return;
           } else {
             modal.classList.remove('active');
           }
@@ -2235,9 +2423,13 @@
           if (activeModal.id === 'pauseModal') {
             const pauseBtns = [
               document.getElementById('btnResumeGame'),
-              document.getElementById('btnPauseRestart'),
+              document.getElementById('btnPauseSaveScore'),
               document.getElementById('btnPauseHome')
             ];
+            if (performance.now() < pauseModalLockUntil) {
+              syncPrevState(state);
+              return;
+            }
             if (pauseEdge || backEdge) {
               menuActionCooldownUntil = now + 260;
               resumeGame();
@@ -2280,16 +2472,46 @@
             return;
           }
 
+          if (activeModal.id === 'replayConfirmModal') {
+            const warnBtns = [
+              document.getElementById('btnCancelReplay'),
+              document.getElementById('btnConfirmReplay')
+            ];
+            if (performance.now() < replayConfirmLockUntil) {
+              syncPrevState(state);
+              return;
+            }
+            if (rightPulse || downPulse) {
+              cycleFocus(warnBtns, 1);
+            } else if (leftPulse || upPulse) {
+              cycleFocus(warnBtns, -1);
+            } else if (backEdge || pauseEdge) {
+              menuActionCooldownUntil = now + 260;
+              closeReplayConfirmModal();
+            } else if (confirmEdge) {
+              menuActionCooldownUntil = now + 280;
+              if (warnBtns.includes(document.activeElement)) {
+                document.activeElement.click();
+              } else if (warnBtns[0]) {
+                warnBtns[0].focus();
+              }
+            }
+            syncPrevState(state);
+            return;
+          }
+
           if (activeModal.id === 'registerModal') {
             const regBtns = [
-              document.getElementById('closeRegisterBtn'),
               document.getElementById('btnSaveScore'),
+              document.getElementById('btnPlayAgain'),
               document.getElementById('btnEndHome')
             ];
-            if (backEdge) {
-              menuActionCooldownUntil = now + 280;
-              restartFullGame();
-            } else if (rightPulse || downPulse) {
+            if (performance.now() < registerModalLockUntil) {
+              syncPrevState(state);
+              return;
+            }
+            // No cerrar ni reiniciar con backEdge/pauseEdge: evita saltear la carga de puntos al apretar rápido
+            if (rightPulse || downPulse) {
               cycleFocus(regBtns, 1);
             } else if (leftPulse || upPulse) {
               cycleFocus(regBtns, -1);
@@ -2297,8 +2519,6 @@
               menuActionCooldownUntil = now + 280;
               if (regBtns.includes(document.activeElement)) {
                 document.activeElement.click();
-              } else {
-                restartFullGame();
               }
             }
             syncPrevState(state);

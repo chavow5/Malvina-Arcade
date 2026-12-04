@@ -1,11 +1,11 @@
-const CACHE_NAME = 'malvinas-arcade-v3';
+const CACHE_NAME = 'malvinas-arcade-v6';
 const CORE_ASSETS = [
   '/',
   '/index.html',
-  '/styles.css',
+  '/styles.css?v=6',
   '/edicion.js',
-  '/logica.js',
-  '/juego.js',
+  '/logica.js?v=5',
+  '/juego.js?v=6',
   '/firebase-service.js',
   '/manifest.webmanifest',
   '/logo_heladeria_malvinas.png',
@@ -50,10 +50,11 @@ self.addEventListener('fetch', (event) => {
     /\.(html|js|css|webmanifest)$/i.test(url.pathname);
 
   if (isCodeOrDoc) {
+    const isLocalDev = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: isLocalDev ? 'no-store' : 'no-cache' })
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && !isLocalDev) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
           }
