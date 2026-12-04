@@ -10,6 +10,11 @@
  */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {
+  getAnalytics,
+  isSupported as isAnalyticsSupported,
+  logEvent
+} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-analytics.js';
+import {
   getAuth,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -38,7 +43,8 @@ const firebaseConfig = {
   projectId: 'lasmalvinasarcade',
   storageBucket: 'lasmalvinasarcade.firebasestorage.app',
   messagingSenderId: '584004561602',
-  appId: '1:584004561602:web:4b0fe1ee610f66d061295b'
+  appId: '1:584004561602:web:4b0fe1ee610f66d061295b',
+  measurementId: 'G-KM8ZH5BGGP'
 };
 
 const ADMIN_EMAIL = 'admin@lasmalvinasarcade.web.app';
@@ -50,6 +56,46 @@ const VERIFIED_SCORE_LIMIT = 15000;
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+let analyticsInstance = null;
+let analyticsReady = false;
+const pendingAnalyticsEvents = [];
+
+function trackEvent(eventName, params = {}) {
+  if (!eventName || typeof eventName !== 'string') return;
+  try {
+    if (analyticsInstance) {
+      logEvent(analyticsInstance, eventName, params);
+    } else if (!analyticsReady && pendingAnalyticsEvents.length < 20) {
+      pendingAnalyticsEvents.push([eventName, params]);
+    }
+  } catch (err) {
+    // Bloqueadores o navegadores sin soporte no deben interrumpir el juego
+  }
+}
+
+isAnalyticsSupported()
+  .then((supported) => {
+    analyticsReady = true;
+    if (!supported) {
+      pendingAnalyticsEvents.length = 0;
+      return;
+    }
+    try {
+      analyticsInstance = getAnalytics(app);
+      while (pendingAnalyticsEvents.length > 0) {
+        const [evName, evParams] = pendingAnalyticsEvents.shift();
+        logEvent(analyticsInstance, evName, evParams);
+      }
+    } catch (err) {
+      console.warn('[MalvinasDB] Analytics no disponible:', err);
+      pendingAnalyticsEvents.length = 0;
+    }
+  })
+  .catch(() => {
+    analyticsReady = true;
+    pendingAnalyticsEvents.length = 0;
+  });
 
 let publicRanking = [];
 let adminRanking = [];
@@ -262,6 +308,7 @@ async function submitScore(name, contact, score) {
   });
 
   await batch.commit();
+  trackEvent('post_score', { score: cleanScore, verified });
   return { id: entryId, score: cleanScore, verified };
 }
 
@@ -396,7 +443,8 @@ window.MalvinasDB = {
   logoutAdmin,
   changeAdminPassword,
   deleteEntry,
-  resetAllRankings
+  resetAllRankings,
+  trackEvent
 };
 
 notifyUi();

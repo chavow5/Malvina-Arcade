@@ -302,6 +302,12 @@
           e.preventDefault();
           return;
         }
+        if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
+          window.MalvinasDB.trackEvent('cancel_replay_to_save', {
+            score: typeof score === 'number' ? score : 0,
+            level: typeof currentLevel === 'number' ? currentLevel : 1
+          });
+        }
         closeReplayConfirmModal();
       });
     }
@@ -312,6 +318,12 @@
         if (performance.now() < replayConfirmLockUntil) {
           e.preventDefault();
           return;
+        }
+        if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
+          window.MalvinasDB.trackEvent('replay_without_saving', {
+            lost_score: typeof score === 'number' ? score : 0,
+            level: typeof currentLevel === 'number' ? currentLevel : 1
+          });
         }
         restartFullGame();
       });
@@ -823,6 +835,13 @@
       player.superMode = false;
       gameState = 'LOADING';
       buildLevel(levelNum);
+      if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
+        window.MalvinasDB.trackEvent('level_start', {
+          level_name: 'nivel_' + levelNum,
+          level: levelNum,
+          is_new_run: !keepState
+        });
+      }
 
       // Mostrar pantalla de carga retro arcade
       showArcadeScreen('loading');

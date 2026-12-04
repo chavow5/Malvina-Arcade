@@ -983,6 +983,14 @@
         if (lives <= 0) {
           gameState = 'GAMEOVER';
           if (typeof BGM !== 'undefined' && BGM.stop) BGM.stop();
+          if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
+            window.MalvinasDB.trackEvent('level_end', {
+              level_name: 'nivel_' + currentLevel,
+              level: currentLevel,
+              success: false,
+              score
+            });
+          }
           openEndModal(false);
         } else {
           player.invincibleTimer = 80;
@@ -2217,6 +2225,14 @@
           score += heightBonus;
           addFloatingText(`¡META MALVINAS! +${heightBonus}`, goalFlag.x - 40, player.y - 20, '#4ade80');
           updateHud();
+          if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
+            window.MalvinasDB.trackEvent('level_end', {
+              level_name: 'nivel_' + currentLevel,
+              level: currentLevel,
+              success: true,
+              score
+            });
+          }
 
           // Entrada Triunfal a la Heladería
           gameState = 'LEVEL_COMPLETE';
