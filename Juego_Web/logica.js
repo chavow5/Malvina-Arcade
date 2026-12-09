@@ -381,6 +381,45 @@
       }
     };
 
+    // Fondo nocturno panorámico del Nivel 3 (Centro — mural + edificios)
+    const bgCentroMalvinas = new Image();
+    bgCentroMalvinas.src = "fondo_centro_malvinas.jpg";
+    let bgCentroMalvinasLoaded = false;
+    bgCentroMalvinas.onload = () => {
+      bgCentroMalvinasLoaded = true;
+    };
+
+    // Sprite pixel art del Jefe Final del Nivel 3 (Freezer horizontal con tapa de vidrio azul)
+    const bossFreezerImg = new Image();
+    bossFreezerImg.src = "sprites/boss_freezer.png";
+    let bossFreezerLoaded = false;
+    let bossFreezerFlashCanvas = null;
+    bossFreezerImg.onload = () => {
+      bossFreezerLoaded = true;
+      try {
+        const fc = document.createElement('canvas');
+        fc.width = bossFreezerImg.naturalWidth;
+        fc.height = bossFreezerImg.naturalHeight;
+        const fctx = fc.getContext('2d');
+        fctx.drawImage(bossFreezerImg, 0, 0);
+        fctx.globalCompositeOperation = 'source-atop';
+        fctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        fctx.fillRect(0, 0, fc.width, fc.height);
+        bossFreezerFlashCanvas = fc;
+      } catch (e) {}
+    };
+
+    // Sprites pixel art de los cucuruchos recolectables (estilo cucurucho alto artesanal Las Malvinas)
+    const conePixelImg = new Image();
+    conePixelImg.src = "sprites/cucurucho_pixel.png?v=2";
+    let conePixelLoaded = false;
+    conePixelImg.onload = () => { conePixelLoaded = true; };
+
+    const coneGoldenPixelImg = new Image();
+    coneGoldenPixelImg.src = "sprites/cucurucho_dorado_pixel.png";
+    let coneGoldenPixelLoaded = false;
+    coneGoldenPixelImg.onload = () => { coneGoldenPixelLoaded = true; };
+
     let useHdSprite = true;
     let customPlayerImg = defaultMaestraImg;
     const spriteUpload = document.getElementById('spriteUpload');
@@ -780,7 +819,7 @@
         goalFlag = { x: 2450, y: 120, w: 16, h: 260, reached: false };
       } else {
         // NIVEL 3: Centro (Sabor 3: Chocolate Malvinas & Boss Fight)
-        addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá y pegale EN LA CABEZA al Robot', 90, 210, '#facc15');
+        addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá sobre la tapa del Freezer', 90, 210, '#facc15');
 
         // Suelo inicial + tramo final 100% PLANO Y SIN POZOS para la batalla con el Robot
         platforms.push({ x: 0, y: 380, w: 750, h: 70, type: 'ground' });
@@ -821,14 +860,14 @@
         enemies.push({ x: 1100, y: 344, w: 36, h: 36, vx: -2.0, minX: 920, maxX: 1500, alive: true, type: 'flame' });
         enemies.push({ x: 1350, y: 344, w: 36, h: 36, vx: 1.9, minX: 920, maxX: 1500, alive: true, type: 'sun' });
 
-        // BOSS FINAL: Maestro Heladero Industrial (Arena plana, retrocede al pelear, punto débil en CABEZA)
+        // BOSS FINAL: Freezer Industrial horizontal (Arena plana, punto débil en la tapa de vidrio)
         const bossHp = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.vidaBoss) ? CONFIG_ENEMIGOS.vidaBoss : 12;
         boss = {
           x: 1960,
-          y: 286,
-          baseY: 286,
-          w: 78,
-          h: 94,
+          y: 302,
+          baseY: 302,
+          w: 116,
+          h: 78,
           vx: 1.75,
           vy: 0,
           minX: 1820,
@@ -1198,7 +1237,6 @@
                 vy: -3.2,
                 type: 'super1kg'
               });
-              addFloatingText('⭐ ¡Súper Pote 1Kg!', bestMb.x - 16, bestMb.y - 24, '#f472b6');
             } else {
               SFX.powerup();
               powerups.push({
@@ -1210,7 +1248,6 @@
                 vy: -4.4,
                 type: 'bonusCone'
               });
-              addFloatingText('🍦 ¡Cucurucho Sorpresa!', bestMb.x - 24, bestMb.y - 24, '#facc15');
             }
             // Destellos dorados al abrir el bloque [?]
             for (let p = 0; p < 10; p++) {
@@ -1521,14 +1558,12 @@
                   en.vx = 0;
                   en.rollAngle = 0;
                   playTone(420, 'triangle', 0.1, 0.1, 240);
-                  addFloatingText('¡Bolita!', en.x - 6, en.y - 10, '#fde047');
                   spawnFootDust(en.x + en.w / 2, en.y + en.h, 6, 0, 2.5);
                 } else {
                   const rollDir = b.vx >= 0 ? 1 : -1;
                   en.state = 'rolling';
                   en.vx = rollDir * 6.2;
                   playTone(520, 'triangle', 0.12, 0.1, 760);
-                  addFloatingText('💨 ¡A rodar!', en.x - 10, en.y - 10, '#67e8f9');
                   spawnFootDust(en.x + en.w / 2, en.y + en.h, 8, -rollDir * 1.6, 2.4);
                 }
                 break;
@@ -1541,8 +1576,6 @@
                 const freezeFrames = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.duracionCongelado) ? CONFIG_ENEMIGOS.duracionCongelado : 180;
                 en.freezeTimer = freezeFrames; // Queda quieto/congelado por unos segundos y luego continúa
                 playTone(540, 'triangle', 0.08, 0.09, 360);
-                const tempLeft = Math.max(15, Math.round((en.hp / (en.maxHp || 3)) * 45));
-                addFloatingText(`❄️ ${tempLeft}°C (${en.hp}/${en.maxHp || 3})`, en.x - 10, en.y - 12, '#bae6fd');
 
                 // Pequeño destello de escarcha al enfriar al enemigo
                 for (let p = 0; p < 6; p++) {
@@ -1561,7 +1594,6 @@
                 en.alive = false;
                 score += 300;
                 SFX.stomp();
-                addFloatingText('❄️ ¡Congelado! +300', en.x, en.y - 12, '#67e8f9');
                 updateHud();
 
                 // Estallido de cristales de hielo brillante al derrotarlo
@@ -1587,12 +1619,12 @@
         if (b.life > 0 && currentLevel === 3 && boss && boss.alive) {
           if (b.x > boss.x - 6 && b.x < boss.x + boss.w + 6 && b.y > boss.y - 10 && b.y < boss.y + boss.h + 6) {
             b.life = 0;
-            const isHeadHit = b.y <= boss.y + 34;
+            const isHeadHit = b.y <= boss.y + 30;
 
             if (isHeadHit) {
               boss.hp = Math.max(0, boss.hp - 2);
               boss.hitTimer = 22;
-              boss.retreatTimer = 40; // Retrocede hacia atrás al recibir golpe en la cabeza
+              boss.retreatTimer = 40; // Retrocede hacia atrás al recibir golpe en la tapa
               SFX.stomp();
               for (let p = 0; p < 10; p++) {
                 particles.push({
@@ -1605,9 +1637,6 @@
                   life: 20,
                   maxLife: 20
                 });
-              }
-              if (boss.hp > 0) {
-                addFloatingText(`🎯 ¡EN LA CABEZA! -2 (${boss.hp}/${boss.maxHp})`, boss.x - 20, boss.y - 18, '#67e8f9');
               }
             } else {
               // Costados blindados: hace muy poco daño (recién 1 punto cada 3 impactos laterales)
@@ -1629,11 +1658,6 @@
                 boss.sideHits = 0;
                 boss.hp = Math.max(0, boss.hp - 1);
                 boss.hitTimer = 10;
-                if (boss.hp > 0) {
-                  addFloatingText(`🛡️ Rasguño -1 (¡Apuntá a la CABEZA!)`, boss.x - 35, boss.y - 16, '#cbd5e1');
-                }
-              } else {
-                addFloatingText('🛡️ ¡BLINDADO! Pegale en la CABEZA', boss.x - 35, boss.y + 35, '#94a3b8');
               }
             }
 
@@ -1641,7 +1665,6 @@
             if (boss.hp > 0 && !boss.enraged && boss.hp <= Math.ceil(boss.maxHp / 2)) {
               boss.enraged = true;
               boss.vx = boss.vx > 0 ? 2.4 : -2.4;
-              addFloatingText('🔥 ¡ROBOT EN MODO FURIA!', boss.x - 25, boss.y - 40, '#ef4444');
             }
 
             if (boss.hp <= 0) {
@@ -1649,8 +1672,6 @@
               bossProjectiles = [];
               score += 1000;
               SFX.win();
-              addFloatingText('💥 ¡MAESTRO INDUSTRIAL DERROTADO! +1000', boss.x - 40, boss.y - 20, '#facc15');
-              addFloatingText('🍫 ¡SABOR RECUPERADO: CHOCOLATE MALVINAS!', boss.x - 50, boss.y - 45, '#4ade80');
               for (let p = 0; p < 34; p++) {
                 particles.push({
                   x: boss.x + boss.w / 2,
@@ -1705,20 +1726,21 @@
         }
         if (boss.hitTimer > 0) boss.hitTimer--;
 
-        // Salto periódico del Robot para dificultar la pelea
+        // Salto periódico del Freezer para dificultar la pelea
+        const bossGroundY = boss.baseY ?? 302;
         if (arenaActive) {
           boss.jumpTimer = (boss.jumpTimer || 0) + 1;
           const jumpInterval = boss.enraged ? 125 : 165;
-          if (boss.jumpTimer >= jumpInterval && boss.y >= (boss.baseY || 286)) {
+          if (boss.jumpTimer >= jumpInterval && boss.y >= bossGroundY) {
             boss.jumpTimer = 0;
             boss.vy = boss.enraged ? -9.2 : -8.2;
           }
         }
-        if (boss.vy !== 0 || boss.y < (boss.baseY || 286)) {
+        if (boss.vy !== 0 || boss.y < bossGroundY) {
           boss.y += boss.vy;
           boss.vy += 0.42;
-          if (boss.y >= (boss.baseY || 286)) {
-            boss.y = boss.baseY || 286;
+          if (boss.y >= bossGroundY) {
+            boss.y = bossGroundY;
             boss.vy = 0;
             // Polvo al aterrizar
             for (let p = 0; p < 6; p++) {
@@ -1745,8 +1767,8 @@
             const dir = (player.x + player.w / 2) < (boss.x + boss.w / 2) ? -1 : 1;
             const playerIsHigh = player.y < boss.y + 10;
             bossProjectiles.push({
-              x: boss.x + (dir === -1 ? -8 : boss.w + 8),
-              y: boss.y + 38,
+              x: boss.x + (dir === -1 ? -6 : boss.w + 6),
+              y: boss.y + 30,
               vx: dir * (boss.enraged ? 3.5 : 3.0),
               vy: playerIsHigh ? -3.4 : -1.5,
               r: 9,
@@ -1754,8 +1776,8 @@
             });
             if (boss.enraged) {
               bossProjectiles.push({
-                x: boss.x + (dir === -1 ? -8 : boss.w + 8),
-                y: boss.y + 24,
+                x: boss.x + (dir === -1 ? -6 : boss.w + 6),
+                y: boss.y + 18,
                 vx: dir * 2.8,
                 vy: playerIsHigh ? -1.4 : -3.8,
                 r: 8.5,
@@ -1794,17 +1816,12 @@
               }
               if (boss.hp > 0 && !boss.enraged && boss.hp <= Math.ceil(boss.maxHp / 2)) {
                 boss.enraged = true;
-                addFloatingText('🔥 ¡ROBOT EN MODO FURIA!', boss.x - 25, boss.y - 42, '#ef4444');
               }
-              if (boss.hp > 0) {
-                addFloatingText(`💥 ¡PISOTÓN EN LA CABEZA! -3 (${boss.hp}/${boss.maxHp})`, boss.x - 35, boss.y - 20, '#facc15');
-              } else {
+              if (boss.hp <= 0) {
                 boss.alive = false;
                 bossProjectiles = [];
                 score += 1000;
                 SFX.win();
-                addFloatingText('💥 ¡MAESTRO INDUSTRIAL DERROTADO! +1000', boss.x - 40, boss.y - 20, '#facc15');
-                addFloatingText('🍫 ¡SABOR RECUPERADO: CHOCOLATE MALVINAS!', boss.x - 50, boss.y - 45, '#4ade80');
                 for (let p = 0; p < 34; p++) {
                   particles.push({
                     x: boss.x + boss.w / 2,
@@ -2039,7 +2056,6 @@
                 other.alive = false;
                 score += 250;
                 SFX.stomp();
-                addFloatingText('+250 ¡Strike Quirquincho!', other.x - 15, other.y - 12, '#fde047');
                 for (let p = 0; p < 10; p++) {
                   particles.push({
                     x: other.x + other.w / 2,
@@ -2088,7 +2104,6 @@
                 player.scaleX = 0.88;
                 player.scaleY = 1.14;
                 playTone(420, 'triangle', 0.1, 0.1, 240);
-                addFloatingText('¡Bolita!', en.x - 6, en.y - 10, '#fde047');
                 spawnFootDust(en.x + en.w / 2, en.y + en.h, 6, 0, 2.5);
               } else {
                 // Si te toca caminando: te hace saltar hacia arriba sin sacarte vida
@@ -2116,7 +2131,6 @@
                 player.scaleY = 1.14;
               }
               playTone(520, 'triangle', 0.12, 0.1, 760);
-              addFloatingText('💨 ¡A rodar!', en.x - 10, en.y - 10, '#67e8f9');
               spawnFootDust(en.x + en.w / 2, en.y + en.h, 8, -rollDir * 1.6, 2.4);
             } else if (en.state === 'rolling') {
               // Si la bolita rodando te pega: te hace saltar bien alto, NO te mata
@@ -2175,8 +2189,6 @@
             if (en.hp > 0) {
               const freezeFrames = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.duracionCongelado) ? CONFIG_ENEMIGOS.duracionCongelado : 180;
               en.freezeTimer = freezeFrames; // También queda quieto unos segundos tras el pisotón
-              const tempLeft = Math.max(10, Math.round((en.hp / maxHp) * 45));
-              addFloatingText(`❄️ ¡Pisotón! ${tempLeft}°C`, en.x - 10, en.y - 12, '#67e8f9');
               for (let p = 0; p < 7; p++) {
                 particles.push({
                   x: en.x + en.w / 2,
@@ -2192,7 +2204,6 @@
             } else {
               en.alive = false;
               score += 250;
-              addFloatingText('+250 ¡Fresco!', en.x, en.y - 12, '#4ade80');
               for (let p = 0; p < 14; p++) {
                 particles.push({
                   x: en.x + en.w / 2,
@@ -2362,69 +2373,45 @@
         }
       } else {
         // ==============================================================
-        // NIVEL 3: MICROCENTRO RIOJANO (ATARDECER/NOCHE, CIUDAD Y MARQUESINAS)
+        // NIVEL 3: CENTRO LA RIOJA — MURAL Y EDIFICIOS NOCTURNOS PIXEL ART
         // ==============================================================
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_H);
-        skyGrad.addColorStop(0, '#020617');
-        skyGrad.addColorStop(0.55, '#1e1b4b');
-        skyGrad.addColorStop(0.85, '#431407');
-        skyGrad.addColorStop(1, '#701a75');
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, GAME_W, GAME_H);
-
-        // Estrellas
-        ctx.fillStyle = '#fff';
-        for (let i = 0; i < 25; i++) {
-          const sx = ((i * 113) % 800);
-          const sy = ((i * 47) % 180);
-          ctx.fillRect(sx, sy, 2, 2);
-        }
-
-        // Silueta de Edificios del Microcentro Riojano con ventanas iluminadas
-        for (let i = 0; i < 20; i++) {
-          const bx = i * 155 - (cameraX * 0.3);
-          const bw = 135;
-          const bh = 150 + (i % 6) * 26;
-          const by = 380 - bh;
-          ctx.fillStyle = i % 2 === 0 ? '#1e293b' : '#0f172a';
-          ctx.fillRect(bx, by, bw, bh);
-
-          // Antenas y detalles
-          ctx.strokeStyle = '#475569';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(bx + bw / 2, by);
-          ctx.lineTo(bx + bw / 2, by - 16);
-          ctx.stroke();
-
-          // Ventanas
-          for (let wy = by + 14; wy < 380 - 20; wy += 22) {
-            for (let wx = bx + 12; wx < bx + bw - 12; wx += 22) {
-              ctx.fillStyle = (i + wx + wy) % 4 === 0 ? '#fef08a' : '#334155';
-              ctx.fillRect(wx, wy, 11, 13);
-            }
+        const bgReady = bgCentroMalvinasLoaded || (bgCentroMalvinas.complete && bgCentroMalvinas.naturalWidth > 0);
+        if (bgReady) {
+          const origW = bgCentroMalvinas.naturalWidth;
+          const origH = bgCentroMalvinas.naturalHeight;
+          const bgH = 406; // Alinea la baranda metálica sobre la vereda (y=380) con cielo nocturno ampliado
+          const scaleX = bgH / origH;
+          const bgW = origW * scaleX;
+          const pxOffset = Math.max(0, cameraX * 0.38);
+          ctx.fillStyle = '#010724';
+          ctx.fillRect(0, 0, GAME_W, GAME_H);
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(bgCentroMalvinas, -pxOffset, 0, bgW, bgH);
+          // Al llegar a la meta, continúa con el tramo de árbol/edificios detrás de la sucursal (deja visible a Messi y Malvi)
+          if (bgW - pxOffset < GAME_W) {
+            const wrapSrcX = 78;
+            const wrapW = (origW - wrapSrcX) * scaleX;
+            ctx.drawImage(bgCentroMalvinas, wrapSrcX, 0, origW - wrapSrcX, origH, bgW - pxOffset, 0, wrapW, bgH);
           }
-        }
+          ctx.restore();
 
-        // Gran Marquesina Neón de Heladería Las Malvinas sobre los edificios
-        for (let i = 0; i < 4; i++) {
-          const signX = (i * 900 + 400) - (cameraX * 0.45);
-          if (signX > -270 && signX < GAME_W + 100) {
-            const signW = 248;
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(signX, 100, signW, 48);
-            ctx.strokeStyle = frameCount % 30 < 15 ? '#ec4899' : '#38bdf8';
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(signX, 100, signW, 48);
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#fff';
-            ctx.font = '8px ' + PIXEL_FONT;
-            ctx.fillText('HELADERÍA LAS MALVINAS', signX + signW / 2, 121, signW - 20);
-            ctx.fillStyle = '#f472b6';
-            ctx.font = '6.5px ' + PIXEL_FONT;
-            ctx.fillText('CASA CENTRAL — LA RIOJA', signX + signW / 2, 137, signW - 20);
-            ctx.textAlign = 'left';
-          }
+          // Velo nocturno sutil para separar visualmente el fondo del plano jugable
+          const depthVeil = ctx.createLinearGradient(0, 0, 0, 380);
+          depthVeil.addColorStop(0, 'rgba(2, 8, 32, 0.14)');
+          depthVeil.addColorStop(0.38, 'rgba(3, 10, 38, 0.36)');
+          depthVeil.addColorStop(0.76, 'rgba(3, 10, 38, 0.45)');
+          depthVeil.addColorStop(1, 'rgba(2, 6, 23, 0.52)');
+          ctx.fillStyle = depthVeil;
+          ctx.fillRect(0, 0, GAME_W, 380);
+        } else {
+          // Fallback nocturno acorde a la paleta del mural
+          const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_H);
+          skyGrad.addColorStop(0, '#010c3a');
+          skyGrad.addColorStop(0.65, '#061b5e');
+          skyGrad.addColorStop(1, '#020617');
+          ctx.fillStyle = skyGrad;
+          ctx.fillRect(0, 0, GAME_W, GAME_H);
         }
       }
 
@@ -2827,16 +2814,20 @@
             }
 
             for (let mx = gx + 150; mx < gx + gw - 150; mx += 360) {
-              ctx.fillStyle = '#475569';
+              ctx.fillStyle = '#334155';
               ctx.beginPath();
-              ctx.arc(mx, gy + 42, 12, 0, Math.PI * 2);
+              ctx.arc(mx, gy + 42, 11, 0, Math.PI * 2);
               ctx.fill();
               ctx.strokeStyle = '#64748b';
               ctx.lineWidth = 1.5;
               ctx.stroke();
-              ctx.fillStyle = '#94a3b8';
-              ctx.font = '5px ' + PIXEL_FONT;
-              ctx.fillText('AGUA', mx - 7, gy + 44);
+              ctx.strokeStyle = '#475569';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.arc(mx, gy + 42, 6.5, 0, Math.PI * 2);
+              ctx.moveTo(mx - 8, gy + 42);
+              ctx.lineTo(mx + 8, gy + 42);
+              ctx.stroke();
             }
           }
 
@@ -3078,6 +3069,10 @@
 
         } else if (plat.type === 'brick') {
           // Plataforma urbana de ladrillos / marquesina
+          if (currentLevel === 3) {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+            ctx.fillRect(plat.x + 3, plat.y + 4, plat.w, plat.h);
+          }
           ctx.fillStyle = '#be185d';
           ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
           ctx.strokeStyle = '#fbcfe8';
@@ -3086,13 +3081,27 @@
           // Toldo mini
           ctx.fillStyle = '#f472b6';
           ctx.fillRect(plat.x, plat.y, plat.w, 4);
+          if (currentLevel === 3) {
+            ctx.strokeStyle = '#020617';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(plat.x - 1, plat.y - 1, plat.w + 2, plat.h + 2);
+          }
         } else if (plat.type === 'ice') {
           // Plataforma de freezer / hielo
+          if (currentLevel === 3) {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+            ctx.fillRect(plat.x + 3, plat.y + 4, plat.w, plat.h);
+          }
           ctx.fillStyle = '#67e8f9';
           ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1.5;
           ctx.strokeRect(plat.x + 1, plat.y + 1, plat.w - 2, plat.h - 2);
+          if (currentLevel === 3) {
+            ctx.strokeStyle = '#020617';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(plat.x - 1, plat.y - 1, plat.w + 2, plat.h + 2);
+          }
         }
       }
 
@@ -3136,11 +3145,20 @@
       // Dibujar Bloques Misteriosos [?]
       for (const mb of mysteryBlocks) {
         const by = mb.y - mb.bounce;
+        if (currentLevel === 3) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+          ctx.fillRect(mb.x + 3, by + 4, mb.w, mb.h);
+        }
         ctx.fillStyle = mb.used ? '#64748b' : '#eab308';
         ctx.fillRect(mb.x, by, mb.w, mb.h);
         ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = 2;
         ctx.strokeRect(mb.x + 2, by + 2, mb.w - 4, mb.h - 4);
+        if (currentLevel === 3) {
+          ctx.strokeStyle = '#020617';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(mb.x - 1, by - 1, mb.w + 2, mb.h + 2);
+        }
         if (!mb.used) {
           ctx.fillStyle = '#0f172a';
           ctx.font = '16px ' + PIXEL_FONT;
@@ -3148,82 +3166,58 @@
         }
       }
 
+      const drawCollectibleConeSprite = (cx, bottomY, drawH, isGolden, haloAlpha) => {
+        const sprite = isGolden ? coneGoldenPixelImg : conePixelImg;
+        const ready = isGolden
+          ? (coneGoldenPixelLoaded || (coneGoldenPixelImg.complete && coneGoldenPixelImg.naturalWidth > 0))
+          : (conePixelLoaded || (conePixelImg.complete && conePixelImg.naturalWidth > 0));
+        const drawW = Math.round(drawH * (24 / 50));
+        const dx = Math.round(cx - drawW / 2);
+        const dy = Math.round(bottomY - drawH);
+
+        ctx.save();
+        if (isGolden) {
+          ctx.fillStyle = `rgba(250, 204, 21, ${haloAlpha})`;
+          ctx.beginPath();
+          ctx.arc(cx, bottomY - drawH * 0.5, 19 + Math.sin(frameCount * 0.18) * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (ready) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(sprite, dx, dy, drawW, drawH);
+          if (isGolden && Math.floor(frameCount / 10 + cx) % 2 === 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(dx + drawW - 3, dy + 4, 2, 6);
+            ctx.fillRect(dx + drawW - 5, dy + 6, 6, 2);
+          }
+        } else {
+          // Fallback simple mientras termina de cargar el PNG
+          ctx.fillStyle = isGolden ? '#f59e0b' : '#d97706';
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, bottomY - 16);
+          ctx.lineTo(cx + 8, bottomY - 16);
+          ctx.lineTo(cx, bottomY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = isGolden ? '#facc15' : '#f28ab0';
+          ctx.beginPath();
+          ctx.arc(cx, bottomY - 22, isGolden ? 10 : 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
       // Dibujar Cucuruchos Recolectables
       for (const c of cones) {
         if (c.collected || c.hidden) continue;
         const bob = Math.sin(frameCount * 0.1 + c.x) * 4;
-        if (c.golden) {
-          // Halo dorado brillante para los Helados Bonus de zonas de retorno
-          ctx.save();
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
-          ctx.beginPath();
-          ctx.arc(c.x, c.y + 1 + bob, 17 + Math.sin(frameCount * 0.18) * 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-        // Cono
-        ctx.fillStyle = c.golden ? '#f59e0b' : '#d97706';
-        ctx.beginPath();
-        ctx.moveTo(c.x - 8, c.y + bob);
-        ctx.lineTo(c.x + 8, c.y + bob);
-        ctx.lineTo(c.x, c.y + 16 + bob);
-        ctx.closePath();
-        ctx.fill();
-        // Bocha de helado (dorada doble si es bonus, rosa clásica si es normal)
-        ctx.fillStyle = c.golden ? '#facc15' : '#f472b6';
-        ctx.beginPath();
-        ctx.arc(c.x, c.y - 4 + bob, c.golden ? 10 : 9, 0, Math.PI * 2);
-        ctx.fill();
-        if (c.golden) {
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(c.x, c.y - 11 + bob, 6.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = '#fff';
-        ctx.beginPath();
-        ctx.arc(c.x - 3, c.y - 7 + bob, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        drawCollectibleConeSprite(c.x, c.y + 18 + bob, c.golden ? 46 : 42, Boolean(c.golden), 0.32);
       }
 
       // Dibujar Premios de Bloques [?] (Súper Pote 1Kg y Cucurucho Sorpresa Dorado)
       for (const p of powerups) {
         if (p.type === 'bonusCone') {
-          const cx = p.x + p.w / 2;
-          const cy = p.y + p.h / 2;
-          // Halo brillante dorado
-          ctx.save();
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
-          ctx.beginPath();
-          ctx.arc(cx, cy - 2, 16 + Math.sin(frameCount * 0.18) * 2, 0, Math.PI * 2);
-          ctx.fill();
-          // Cono dorado
-          ctx.fillStyle = '#d97706';
-          ctx.beginPath();
-          ctx.moveTo(cx - 9, cy + 1);
-          ctx.lineTo(cx + 9, cy + 1);
-          ctx.lineTo(cx, cy + 16);
-          ctx.closePath();
-          ctx.fill();
-          // Doble bocha artesanal (frutilla + crema dorada)
-          ctx.fillStyle = '#ec4899';
-          ctx.beginPath();
-          ctx.arc(cx - 4, cy - 2, 7.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          ctx.arc(cx + 4, cy - 2, 7.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(cx, cy - 9, 6.5, 0, Math.PI * 2);
-          ctx.fill();
-          // Brillo superior
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx - 2, cy - 11, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          drawCollectibleConeSprite(p.x + p.w / 2, p.y + p.h, 44, true, 0.28);
         } else {
           ctx.fillStyle = '#ec4899';
           ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
@@ -4026,115 +4020,104 @@
       ctx.fillText('ABIERTO', shopX + 132.5, 284, 46);
       ctx.restore();
 
-      // DIBUJAR FINAL BOSS EN NIVEL 3 (Maestro Heladero Industrial)
+      // DIBUJAR FINAL BOSS EN NIVEL 3 (Freezer horizontal con tapa curva azul)
       if (currentLevel === 3 && boss && boss.alive) {
         ctx.save();
         const bx = boss.x;
         const by = boss.y;
         const isHit = boss.hitTimer > 0;
+        const bossGroundY = boss.baseY ?? 302;
+        const grounded = by >= bossGroundY - 1;
+        const rattleY = grounded ? Math.sin(frameCount * (boss.enraged ? 0.42 : 0.24)) * 1.1 : 0;
+        const shakeX = isHit ? (frameCount % 2 === 0 ? -2.2 : 2.2) : 0;
+
+        // Sombra proyectada en la vereda (se achica cuando salta)
+        const jumpH = Math.max(0, bossGroundY - by);
+        const shScale = Math.max(0.45, 1 - jumpH / 200);
+        ctx.fillStyle = `rgba(2, 6, 23, ${(0.48 * shScale).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(bx + boss.w / 2, 381, (boss.w * 0.46) * shScale, 6 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
 
         // Barra de salud superior del Boss
+        const barW = boss.w + 18;
+        const barX = bx - 9;
+        const barY = by - 34;
         ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx - 18, by - 36, boss.w + 36, 16);
+        ctx.fillRect(barX, barY, barW, 15);
         ctx.strokeStyle = boss.enraged ? '#f97316' : '#ef4444';
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(bx - 18, by - 36, boss.w + 36, 16);
+        ctx.strokeRect(barX, barY, barW, 15);
 
         const healthPct = Math.max(0, boss.hp / boss.maxHp);
         ctx.fillStyle = healthPct > 0.6 ? '#22c55e' : (healthPct > 0.3 ? '#facc15' : '#ef4444');
-        ctx.fillRect(bx - 16, by - 34, (boss.w + 32) * healthPct, 12);
+        ctx.fillRect(barX + 2, barY + 2, (barW - 4) * healthPct, 11);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '6.5px ' + PIXEL_FONT;
+        ctx.font = '6px ' + PIXEL_FONT;
         ctx.textAlign = 'center';
-        ctx.fillText(`ROBOT HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, by - 25);
+        ctx.fillText(`FREEZER HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, barY + 10.5, barW - 8);
 
-        // Indicador brillante del punto débil arriba de la cabeza
+        // Indicador brillante del punto débil arriba de la tapa de vidrio
         const bobArrow = Math.sin(frameCount * 0.2) * 2.5;
         ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2.5;
         ctx.font = '6px ' + PIXEL_FONT;
-        ctx.fillText('▼ CABEZA ▼', bx + boss.w / 2, by - 9 + bobArrow);
+        ctx.strokeText('▼ TAPA ▼', bx + boss.w / 2, by - 7 + bobArrow);
+        ctx.fillText('▼ TAPA ▼', bx + boss.w / 2, by - 7 + bobArrow);
         ctx.textAlign = 'left';
 
-        // Cuerpo robótico mecánico BLINDADO (costados metálicos reforzados)
-        if (boss.enraged) {
-          ctx.shadowColor = '#ef4444';
-          ctx.shadowBlur = 12;
-        }
-        ctx.fillStyle = isHit ? '#fca5a5' : (boss.enraged ? '#475569' : '#64748b');
-        ctx.beginPath();
-        ctx.roundRect(bx, by + 28, boss.w, boss.h - 28, 8);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        // Placas metálicas laterales (indican que los costados están blindados)
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(bx + 3, by + 36, 10, boss.h - 46);
-        ctx.fillRect(bx + boss.w - 13, by + 36, 10, boss.h - 46);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(bx + 6, by + 42, 4, 4);
-        ctx.fillRect(bx + 6, by + boss.h - 20, 4, 4);
-        ctx.fillRect(bx + boss.w - 10, by + 42, 4, 4);
-        ctx.fillRect(bx + boss.w - 10, by + boss.h - 20, 4, 4);
-
-        // Cabeza robótica (PUNTO DÉBIL con cúpula brillante arriba)
-        ctx.fillStyle = isHit ? '#ffffff' : (boss.enraged ? '#dc2626' : '#f59e0b');
-        ctx.beginPath();
-        ctx.arc(bx + boss.w / 2, by + 4, 15, Math.PI, 0);
-        ctx.fill();
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = isHit ? '#f87171' : '#475569';
-        ctx.fillRect(bx + 12, by + 4, boss.w - 24, 24);
-        // Visor luminoso
-        ctx.fillStyle = isHit ? '#ffffff' : (frameCount % 14 < 7 ? '#ef4444' : '#f97316');
-        ctx.fillRect(bx + 18, by + 11, boss.w - 36, 9);
-
-        // Chimenea con humo industrial
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(bx + boss.w - 18, by - 15, 12, 16);
-        if (frameCount % 5 === 0) {
+        // Vapor frío sutil desde la tapa de vidrio (más intenso en modo furia)
+        if (frameCount % (boss.enraged ? 6 : 16) === 0) {
           particles.push({
-            x: bx + boss.w - 12,
-            y: by - 16,
-            vx: (Math.random() - 0.5) * 0.9,
-            vy: -1.4,
-            color: 'rgba(148, 163, 184, 0.6)',
-            r: Math.random() * 4 + 3,
-            life: 26,
-            maxLife: 26
+            x: bx + 18 + Math.random() * (boss.w - 36),
+            y: by + 6,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: boss.enraged ? -1.6 : -0.9,
+            color: boss.enraged ? 'rgba(252, 165, 165, 0.72)' : 'rgba(224, 242, 254, 0.68)',
+            r: Math.random() * 3.2 + 2,
+            life: 24,
+            maxLife: 24
           });
         }
 
-        // Panel de control
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(bx + 12, by + 42, boss.w - 24, 30);
+        const faceRight = (player.x + player.w / 2) > (bx + boss.w / 2);
+        const sprite = (isHit && bossFreezerFlashCanvas) ? bossFreezerFlashCanvas : bossFreezerImg;
+        const spriteReady = bossFreezerLoaded || (bossFreezerImg.complete && bossFreezerImg.naturalWidth > 0);
+
         ctx.save();
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '5px ' + PIXEL_FONT;
-        ctx.textAlign = 'center';
-        ctx.fillText('IND-GEL 3.0', bx + boss.w / 2, by + 60, boss.w - 28);
+        ctx.translate(bx + boss.w / 2 + shakeX, by + boss.h / 2 + rattleY);
+        if (faceRight) ctx.scale(-1, 1);
+        if (boss.enraged) {
+          ctx.shadowColor = frameCount % 16 < 8 ? '#ef4444' : '#f97316';
+          ctx.shadowBlur = 14;
+        } else if (isHit) {
+          ctx.shadowColor = '#67e8f9';
+          ctx.shadowBlur = 12;
+        } else {
+          ctx.shadowColor = 'rgba(2, 6, 23, 0.72)';
+          ctx.shadowBlur = 8;
+        }
+        if (spriteReady) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(sprite, -boss.w / 2, -boss.h / 2, boss.w, boss.h);
+        } else {
+          // Fallback vectorial con la forma del freezer blanco y marco azul
+          ctx.fillStyle = isHit ? '#e0f2fe' : '#f8fafc';
+          ctx.fillRect(-boss.w / 2, -boss.h / 2 + 16, boss.w, boss.h - 24);
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-boss.w / 2, -boss.h / 2 + 16, boss.w, boss.h - 24);
+          ctx.fillStyle = '#2563eb';
+          ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, 18);
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillRect(-boss.w / 2 + 8, -boss.h / 2 + 3, boss.w - 16, 11);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-boss.w / 2 + 12, boss.h / 2 - 8, 12, 8);
+          ctx.fillRect(boss.w / 2 - 24, boss.h / 2 - 8, 12, 8);
+        }
         ctx.restore();
-
-        // Dispensadores de helado gris industrial en los costados
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(bx - 10, by + 36, 10, 36);
-        ctx.fillRect(bx + boss.w, by + 36, 10, 36);
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.arc(bx - 5, by + 74, 8, 0, Math.PI * 2);
-        ctx.arc(bx + boss.w + 5, by + 74, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Orugas inferiores
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx + 4, by + boss.h - 12, 28, 12);
-        ctx.fillRect(bx + boss.w - 32, by + boss.h - 12, 28, 12);
 
         ctx.restore();
       }
@@ -4267,8 +4250,8 @@
             if (!IS_MOBILE_RENDER) ctx.filter = 'brightness(1.18) contrast(1.06)';
           } else {
             // Sutil aura clara para que el uniforme oscuro y rostro resalten con máxima nitidez sobre cualquier fondo
-            ctx.shadowColor = 'rgba(255, 255, 255, 0.7)';
-            ctx.shadowBlur = 5;
+            ctx.shadowColor = currentLevel === 3 ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 255, 255, 0.7)';
+            ctx.shadowBlur = currentLevel === 3 ? 7 : 5;
             if (!IS_MOBILE_RENDER) ctx.filter = 'brightness(1.14) contrast(1.06)';
           }
           ctx.imageSmoothingEnabled = true;
@@ -4502,11 +4485,18 @@
         ctx.restore();
       }
 
-      // Textos flotantes de puntos
-      for (const ft of floatingTexts) {
-        ctx.fillStyle = ft.color;
+      // Textos flotantes de puntos e inicio de nivel
+      if (floatingTexts.length > 0) {
+        ctx.save();
         ctx.font = '10px ' + PIXEL_FONT;
-        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+        for (const ft of floatingTexts) {
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.restore();
       }
 
       ctx.restore();
@@ -4541,7 +4531,7 @@
           ctx.font = '8.5px ' + PIXEL_FONT_READABLE;
           ctx.fillStyle = '#4ade80';
           ctx.shadowBlur = 8;
-          ctx.fillText('¡El Maestro Industrial fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
+          ctx.fillText('¡El Freezer Industrial fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
         }
         ctx.restore();
       }
