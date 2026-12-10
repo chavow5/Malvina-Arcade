@@ -9,8 +9,8 @@ rules_version = '2';
 // Purpose: Public leaderboard (Top 10 Salón de la Fama). Contains ONLY username & score (NO contact/PII).
 // Fields:
 //   - name: string (required, 1..24 chars) - Player display name / nickname
-//   - score: int (required, 0..50000) - Player arcade score
-//   - verified: bool (required, must equal score <= 15000) - Anti-cheat verification flag
+//   - score: int (required, 0..70000) - Player arcade score
+//   - verified: bool (required, must equal score <= 49000) - Anti-cheat verification flag
 //   - uid: string (required, 1..128 chars, == request.auth.uid) - Submitter Auth UID
 //   - createdAt: timestamp (required, == request.time) - Server submission timestamp
 //
@@ -20,8 +20,8 @@ rules_version = '2';
 // Fields:
 //   - name: string (required, 1..24 chars) - Player display name / nickname
 //   - contact: string (required, 2..40 chars) - Full WhatsApp number or Instagram handle
-//   - score: int (required, 0..50000) - Player arcade score
-//   - verified: bool (required, must equal score <= 15000) - Anti-cheat verification flag
+//   - score: int (required, 0..70000) - Player arcade score
+//   - verified: bool (required, must equal score <= 49000) - Anti-cheat verification flag
 //   - uid: string (required, 1..128 chars, == request.auth.uid) - Submitter Auth UID
 //   - createdAt: timestamp (required, == request.time) - Server submission timestamp
 //
@@ -72,9 +72,9 @@ service cloud.firestore {
     function isValidScoreAndVerification(data) {
       return data.score is int
         && data.score >= 0
-        && data.score <= 50000
+        && data.score <= 70000
         && data.verified is bool
-        && data.verified == (data.score <= 15000);
+        && data.verified == (data.score <= 49000);
     }
 
     // Validate server-assigned creation timestamp

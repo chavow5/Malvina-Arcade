@@ -652,6 +652,20 @@
     let powerups = [];
     let enemies = [];
     let goalFlag = { x: 2450, y: 110, w: 20, h: 270, reached: false };
+    const LEVEL_TIME_LIMIT_SEC = { 1: 75, 2: 60, 3: 55 };
+    const TIME_BONUS_STEP_SEC = 5;
+    const TIME_BONUS_PER_STEP = 500;
+    let levelElapsedFrames = 0;
+    let lastTimeBonus = 0;
+
+    function getLevelBonusSecondsLeft() {
+      const limitSec = LEVEL_TIME_LIMIT_SEC[currentLevel] || 0;
+      return Math.max(0, Math.ceil((limitSec * 60 - levelElapsedFrames) / 60));
+    }
+
+    function getLevelTimeBonus() {
+      return Math.ceil(getLevelBonusSecondsLeft() / TIME_BONUS_STEP_SEC) * TIME_BONUS_PER_STEP;
+    }
 
     function buildLevel(lvl) {
       platforms = [];
@@ -662,6 +676,8 @@
       iceBalls = [];
       floatingTexts = [];
       cameraX = 0;
+      levelElapsedFrames = 0;
+      lastTimeBonus = 0;
 
       player.x = 70;
       player.y = 260;
@@ -826,7 +842,9 @@
 
         platforms.push({ x: 0, y: 380, w: 680, h: 70, type: 'ground' });
         platforms.push({ x: 800, y: 380, w: 650, h: 70, type: 'ground' });
-        platforms.push({ x: 1580, y: 380, w: 1050, h: 70, type: 'ground' });
+        platforms.push({ x: 1580, y: 380, w: 860, h: 70, type: 'ground' });
+        platforms.push({ x: 2570, y: 380, w: 660, h: 70, type: 'ground' });
+        platforms.push({ x: 3365, y: 380, w: 815, h: 70, type: 'ground' }); // Tramo final hasta la sucursal
 
         // Plataformas flotantes y tubos
         platforms.push({ x: 350, y: 300, w: 54, h: 80, type: 'pipe' });
@@ -837,27 +855,47 @@
         platforms.push({ x: 1460, y: 280, w: 110, h: 26, type: 'ice' });
         platforms.push({ x: 1850, y: 280, w: 120, h: 30, type: 'brick' });
         platforms.push({ x: 2030, y: 215, w: 120, h: 30, type: 'brick' });
+        // Extensión Superdomo
+        platforms.push({ x: 2455, y: 292, w: 100, h: 26, type: 'ice' });
+        platforms.push({ x: 2650, y: 300, w: 54, h: 80, type: 'pipe' });
+        platforms.push({ x: 2785, y: 274, w: 130, h: 30, type: 'brick' });
+        platforms.push({ x: 2965, y: 198, w: 135, h: 26, type: 'ice' });
+        platforms.push({ x: 3245, y: 286, w: 105, h: 26, type: 'ice' });
+        platforms.push({ x: 3480, y: 274, w: 120, h: 30, type: 'brick' });
+        platforms.push({ x: 3640, y: 204, w: 110, h: 26, type: 'ice' });
 
         mysteryBlocks.push({ x: 230, y: 265, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
         mysteryBlocks.push({ x: 1015, y: 165, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
         mysteryBlocks.push({ x: 1890, y: 175, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
+        mysteryBlocks.push({ x: 2830, y: 168, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
+        mysteryBlocks.push({ x: 3150, y: 272, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
+        mysteryBlocks.push({ x: 3520, y: 170, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
 
         const conePositions2 = [
           [230, 215], [550, 195], [600, 195], [735, 240], [890, 330],
           [1000, 220], [1220, 150], [1275, 150], [1505, 230],
-          [1720, 330], [1890, 235], [2070, 170], [2220, 330], [2300, 330]
+          [1720, 330], [1890, 235], [2070, 170], [2220, 330], [2300, 330],
+          // Extensión Superdomo
+          [2480, 248], [2530, 248], [2812, 230], [2850, 230], [2888, 230],
+          [2995, 154], [3033, 154], [3071, 154], [3272, 242], [3322, 242],
+          [3418, 342], [3512, 230], [3568, 230], [3695, 160], [3720, 342], [3775, 342]
         ];
         conePositions2.forEach(([cx, cy]) => cones.push({ x: cx, y: cy, r: 14, collected: false }));
+        cones.push({ x: 3033, y: 112, r: 15, collected: false, golden: true, points: 400 });
+        cones.push({ x: 3695, y: 118, r: 15, collected: false, golden: true, points: 450 });
 
         enemies.push({ x: 450, y: 344, w: 36, h: 36, vx: 1.7, minX: 415, maxX: 640, alive: true, type: 'flame' });
         enemies.push({ x: 920, y: 344, w: 36, h: 36, vx: -1.9, minX: 815, maxX: 1410, alive: true, type: 'sun' });
         enemies.push({ x: 1280, y: 344, w: 36, h: 36, vx: 2.0, minX: 815, maxX: 1410, alive: true, type: 'flame' });
         enemies.push({ x: 1750, y: 344, w: 36, h: 36, vx: -1.9, minX: 1600, maxX: 2320, alive: true, type: 'sun' });
         enemies.push({ x: 2150, y: 344, w: 36, h: 36, vx: 2.1, minX: 1600, maxX: 2320, alive: true, type: 'flame' });
+        enemies.push({ x: 2800, y: 344, w: 36, h: 36, vx: 1.9, minX: 2720, maxX: 3180, alive: true, type: 'sun' });
+        enemies.push({ x: 3120, y: 344, w: 36, h: 36, vx: -2.15, minX: 2720, maxX: 3180, alive: true, type: 'flame' });
+        enemies.push({ x: 3620, y: 344, w: 36, h: 36, vx: -2.1, minX: 3395, maxX: 3810, alive: true, type: 'flame' });
 
         boss = null;
         bossProjectiles = [];
-        goalFlag = { x: 2450, y: 120, w: 16, h: 260, reached: false };
+        goalFlag = { x: 3850, y: 120, w: 16, h: 260, reached: false };
       } else {
         // NIVEL 3: Centro (Sabor 3: Chocolate Malvinas & Boss Fight)
         addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá sobre la cabeza del Robot', 90, 210, '#facc15');
@@ -1125,6 +1163,7 @@
       }
       if (gameState !== 'PLAYING') return;
       frameCount++;
+      levelElapsedFrames++;
 
       if (player.invincibleTimer > 0) player.invincibleTimer--;
       if (player.shootCooldown > 0) player.shootCooldown--;
@@ -2346,8 +2385,14 @@
           goalFlag.reached = true;
           SFX.win();
           const heightBonus = Math.max(200, Math.floor((380 - player.y) * 3));
-          score += heightBonus;
+          const remSec = getLevelBonusSecondsLeft();
+          const timeBonus = getLevelTimeBonus();
+          lastTimeBonus = timeBonus;
+          score += heightBonus + timeBonus;
           addFloatingText(`¡META MALVINAS! +${heightBonus}`, goalFlag.x - 40, player.y - 20, '#4ade80');
+          if (timeBonus > 0) {
+            addFloatingText(`⏱ BONUS (${remSec}s) +${timeBonus}`, goalFlag.x - 80, Math.max(85, player.y - 44), '#facc15');
+          }
           updateHud();
           if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
             window.MalvinasDB.trackEvent('level_end', {
@@ -3332,13 +3377,59 @@
         if (p.type === 'bonusCone') {
           drawCollectibleConeSprite(p.x + p.w / 2, p.y + p.h, 44, true, 0.28);
         } else {
-          ctx.fillStyle = '#ec4899';
-          ctx.fillRect(p.x, p.y + 8, p.w, p.h - 8);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(p.x - 2, p.y, p.w + 4, 10);
-          ctx.fillStyle = '#fff';
-          ctx.font = '7.5px ' + PIXEL_FONT;
-          ctx.fillText('1KG', p.x + 5, p.y + 24);
+          // Pote clásico de 1KG de telgopor blanco
+          const bx = p.x;
+          const by = p.y;
+          const bw = p.w;
+          const bh = p.h;
+          ctx.save();
+          const foamGrad = ctx.createLinearGradient(bx - 3, 0, bx + bw + 3, 0);
+          foamGrad.addColorStop(0, '#dde4ee');
+          foamGrad.addColorStop(0.28, '#ffffff');
+          foamGrad.addColorStop(0.72, '#f4f7fb');
+          foamGrad.addColorStop(1, '#c7d2e0');
+
+          // Cuerpo cónico blanco con sombreado suave
+          ctx.beginPath();
+          ctx.moveTo(bx, by + 9);
+          ctx.lineTo(bx + bw, by + 9);
+          ctx.lineTo(bx + bw - 3, by + bh);
+          ctx.lineTo(bx + 3, by + bh);
+          ctx.closePath();
+          ctx.fillStyle = foamGrad;
+          ctx.fill();
+
+          // Sombra bajo la tapa y textura sutil de bolitas de telgopor
+          ctx.fillStyle = 'rgba(100, 116, 139, 0.28)';
+          ctx.fillRect(bx + 1, by + 9, bw - 2, 3);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+          for (const [dx, dy] of [[4, 15], [26, 15], [6, 26], [13, 28], [21, 27], [25, 22]]) {
+            ctx.fillRect(bx + dx, by + dy, 1.8, 1.8);
+          }
+
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.6;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          // Tapa blanca sobresalida de telgopor con borde moldeado
+          ctx.beginPath();
+          ctx.roundRect(bx - 3, by + 1, bw + 6, 8.5, 2.5);
+          ctx.fillStyle = foamGrad;
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.fillRect(bx - 1, by + 2.2, bw + 2, 1.8);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.fillRect(bx - 1.5, by + 6.8, bw + 3, 1.2);
+          ctx.stroke();
+
+          // Detalle fino fucsia y texto 1KG bien legible
+          ctx.fillStyle = '#e6007e';
+          ctx.fillRect(bx + 2.5, by + 13.5, bw - 5, 1.5);
+          ctx.font = '7px ' + PIXEL_FONT;
+          ctx.textAlign = 'center';
+          ctx.fillText('1KG', bx + bw / 2, by + 25, bw - 6);
+          ctx.restore();
         }
       }
 
@@ -4115,7 +4206,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.font = '6px ' + PIXEL_FONT;
         ctx.textAlign = 'center';
-        ctx.fillText(`ROBOT HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, barY + 10.5, barW - 8);
+        ctx.fillText(`HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, barY + 10.5, barW - 8);
 
         // Indicador brillante del punto débil arriba de la cabeza
         const bobArrow = Math.sin(frameCount * 0.2) * 2.5;
@@ -4725,6 +4816,32 @@
 
       ctx.restore();
 
+      // Contador compacto y siempre visible de tiempo ascendente (arriba a la izquierda, sin mostrar puntos)
+      if (gameState === 'PLAYING' || gameState === 'PAUSED') {
+        const elapsed = Math.floor(levelElapsedFrames / 60);
+        const remSec = getLevelBonusSecondsLeft();
+        const label = `⏱ ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+        const accent = remSec > 15 ? '#4ade80' : (remSec > 0 ? '#facc15' : '#94a3b8');
+        ctx.save();
+        ctx.font = '7px ' + PIXEL_FONT;
+        const pillW = Math.ceil(ctx.measureText(label).width) + 16;
+        const pillH = 20;
+        const pillX = 10;
+        const pillY = 44;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+      }
+
       // Cartel cinematográfico triunfal al llegar a la Meta
       if (gameState === 'LEVEL_COMPLETE' || gameState === 'LEVEL_TRANSITION') {
         ctx.save();
@@ -4756,6 +4873,12 @@
           ctx.fillStyle = '#4ade80';
           ctx.shadowBlur = 8;
           ctx.fillText('¡El Robot Heladero fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
+        }
+        if (lastTimeBonus > 0) {
+          ctx.font = '8px ' + PIXEL_FONT_READABLE;
+          ctx.fillStyle = '#facc15';
+          ctx.shadowBlur = 6;
+          ctx.fillText(`⏱ ¡BONUS DE TIEMPO OBTENIDO: +${lastTimeBonus} PTS!`, GAME_W / 2, 95, GAME_W - 36);
         }
         ctx.restore();
       }

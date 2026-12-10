@@ -50,8 +50,8 @@ const firebaseConfig = {
 const ADMIN_EMAIL = 'admin@lasmalvinasarcade.web.app';
 const PUBLIC_COLLECTION = 'ranking_publico';
 const PRIVATE_COLLECTION = 'ranking_privado';
-const MAX_ALLOWED_SCORE = 50000;
-const VERIFIED_SCORE_LIMIT = 15000;
+const MAX_ALLOWED_SCORE = 70000;
+const VERIFIED_SCORE_LIMIT = 49000;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
