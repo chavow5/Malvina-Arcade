@@ -1,10 +1,10 @@
-const CACHE_NAME = 'malvinas-arcade-v22';
+const CACHE_NAME = 'malvinas-arcade-v23';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/styles.css?v=6',
   '/edicion.js',
-  '/logica.js?v=22',
+  '/logica.js?v=23',
   '/juego.js?v=7',
   '/firebase-service.js?v=9',
   '/manifest.webmanifest',

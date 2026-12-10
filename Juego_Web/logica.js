@@ -699,8 +699,6 @@
 
       if (lvl === 1) {
         // NIVEL 1: Dique (Sabor 1: Frutilla a la Reina)
-        addFloatingText('🍓 ¡NIVEL 1: Dique! Recuperá Frutilla a la Reina', 90, 210, '#f472b6');
-        addFloatingText('❄️ Presioná [TIRO] o tecla X para disparar el Poder Malvi', 90, 235, '#67e8f9');
 
         // Costanera de piedra del Dique Los Sauces con saltos estilo Mario (+40% más largo con zonas de retorno)
         platforms.push({ x: 0, y: 380, w: 920, h: 70, type: 'ground' });
