@@ -21,7 +21,11 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "**/sprites/boss_robot/herramientas/**",
+      "**/sprites/boss_robot/PENDIENTES.md",
+      "**/sprites/boss_robot/referencia_*",
+      "**/sprites/boss_robot/heladero_v1_original.png"
     ],
     "headers": [
       {

@@ -389,25 +389,31 @@
       bgCentroMalvinasLoaded = true;
     };
 
-    // Sprite pixel art del Jefe Final del Nivel 3 (Freezer horizontal con tapa de vidrio azul)
-    const bossFreezerImg = new Image();
-    bossFreezerImg.src = "sprites/boss_freezer.png";
-    let bossFreezerLoaded = false;
-    let bossFreezerFlashCanvas = null;
-    bossFreezerImg.onload = () => {
-      bossFreezerLoaded = true;
-      try {
-        const fc = document.createElement('canvas');
-        fc.width = bossFreezerImg.naturalWidth;
-        fc.height = bossFreezerImg.naturalHeight;
-        const fctx = fc.getContext('2d');
-        fctx.drawImage(bossFreezerImg, 0, 0);
-        fctx.globalCompositeOperation = 'source-atop';
-        fctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        fctx.fillRect(0, 0, fc.width, fc.height);
-        bossFreezerFlashCanvas = fc;
-      } catch (e) {}
-    };
+    // Sprites HD del Jefe Final del Nivel 3 (Robot Heladero VILLANO) — carpeta: sprites/boss_robot/
+    // Poses: idle, walk1, walk2, attack, jump, hurt (todas 720x760, pies en y=730, cuerpo centrado en x=360)
+    const BOSS_ROBOT_DIR = "sprites/boss_robot/";
+    const BOSS_ROBOT_POSE_NAMES = ['idle', 'walk1', 'walk2', 'attack', 'jump', 'hurt'];
+    const bossRobotPoses = {};
+    BOSS_ROBOT_POSE_NAMES.forEach((name) => {
+      const img = new Image();
+      const pose = { img, loaded: false, flash: null };
+      img.onload = () => {
+        pose.loaded = true;
+        try {
+          const fc = document.createElement('canvas');
+          fc.width = img.naturalWidth;
+          fc.height = img.naturalHeight;
+          const fctx = fc.getContext('2d');
+          fctx.drawImage(img, 0, 0);
+          fctx.globalCompositeOperation = 'source-atop';
+          fctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          fctx.fillRect(0, 0, fc.width, fc.height);
+          pose.flash = fc;
+        } catch (e) {}
+      };
+      img.src = BOSS_ROBOT_DIR + 'villano_' + name + '.png?v=1';
+      bossRobotPoses[name] = pose;
+    });
 
     // Sprites pixel art de los cucuruchos recolectables (estilo cucurucho alto artesanal Las Malvinas)
     const conePixelImg = new Image();
@@ -819,7 +825,7 @@
         goalFlag = { x: 2450, y: 120, w: 16, h: 260, reached: false };
       } else {
         // NIVEL 3: Centro (Sabor 3: Chocolate Malvinas & Boss Fight)
-        addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá sobre la tapa del Freezer', 90, 210, '#facc15');
+        addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá sobre la cabeza del Robot', 90, 210, '#facc15');
 
         // Suelo inicial + tramo final 100% PLANO Y SIN POZOS para la batalla con el Robot
         platforms.push({ x: 0, y: 380, w: 750, h: 70, type: 'ground' });
@@ -860,14 +866,14 @@
         enemies.push({ x: 1100, y: 344, w: 36, h: 36, vx: -2.0, minX: 920, maxX: 1500, alive: true, type: 'flame' });
         enemies.push({ x: 1350, y: 344, w: 36, h: 36, vx: 1.9, minX: 920, maxX: 1500, alive: true, type: 'sun' });
 
-        // BOSS FINAL: Freezer Industrial horizontal (Arena plana, punto débil en la tapa de vidrio)
+        // BOSS FINAL: Robot Heladero (Arena plana, punto débil en la cabeza)
         const bossHp = (typeof CONFIG_ENEMIGOS !== 'undefined' && CONFIG_ENEMIGOS.vidaBoss) ? CONFIG_ENEMIGOS.vidaBoss : 12;
         boss = {
           x: 1960,
-          y: 302,
-          baseY: 302,
-          w: 116,
-          h: 78,
+          y: 286,
+          baseY: 286,
+          w: 68,
+          h: 94,
           vx: 1.75,
           vy: 0,
           minX: 1820,
@@ -881,6 +887,10 @@
           shootTimer: 50,
           jumpTimer: 90,
           sideHits: 0,
+          attackAnim: 0,
+          animDist: 0,
+          lastStep: 0,
+          landT: 0,
           enraged: false
         };
         bossProjectiles = [];
@@ -1619,12 +1629,12 @@
         if (b.life > 0 && currentLevel === 3 && boss && boss.alive) {
           if (b.x > boss.x - 6 && b.x < boss.x + boss.w + 6 && b.y > boss.y - 10 && b.y < boss.y + boss.h + 6) {
             b.life = 0;
-            const isHeadHit = b.y <= boss.y + 30;
+            const isHeadHit = b.y <= boss.y + 34;
 
             if (isHeadHit) {
               boss.hp = Math.max(0, boss.hp - 2);
               boss.hitTimer = 22;
-              boss.retreatTimer = 40; // Retrocede hacia atrás al recibir golpe en la tapa
+              boss.retreatTimer = 40; // Retrocede hacia atrás al recibir golpe en la cabeza
               SFX.stomp();
               for (let p = 0; p < 10; p++) {
                 particles.push({
@@ -1717,6 +1727,27 @@
         }
 
         boss.x += boss.vx;
+        boss.animDist = (boss.animDist || 0) + Math.abs(boss.vx);
+        // Pisadas pesadas: polvo y golpe sordo cada paso
+        const stepIdx = Math.floor(boss.animDist / (boss.enraged ? 22 : 28));
+        if (stepIdx !== boss.lastStep) {
+          boss.lastStep = stepIdx;
+          if (arenaActive && boss.y >= (boss.baseY ?? 286) - 1) {
+            playTone(85, 'square', 0.06, 0.05, 55);
+            for (let p = 0; p < 3; p++) {
+              particles.push({
+                x: boss.x + boss.w / 2 + (Math.random() - 0.5) * 30,
+                y: boss.y + boss.h - 2,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: -Math.random() * 1.2,
+                color: 'rgba(148, 163, 184, 0.7)',
+                r: 2 + Math.random() * 1.5,
+                life: 14,
+                maxLife: 14
+              });
+            }
+          }
+        }
         if (boss.x < boss.minX) {
           boss.x = boss.minX;
           boss.vx = bossSpeed;
@@ -1725,9 +1756,10 @@
           boss.vx = -bossSpeed;
         }
         if (boss.hitTimer > 0) boss.hitTimer--;
+        if (boss.landT > 0) boss.landT--;
 
-        // Salto periódico del Freezer para dificultar la pelea
-        const bossGroundY = boss.baseY ?? 302;
+        // Salto periódico del Robot para dificultar la pelea
+        const bossGroundY = boss.baseY ?? 286;
         if (arenaActive) {
           boss.jumpTimer = (boss.jumpTimer || 0) + 1;
           const jumpInterval = boss.enraged ? 125 : 165;
@@ -1742,6 +1774,8 @@
           if (boss.y >= bossGroundY) {
             boss.y = bossGroundY;
             boss.vy = 0;
+            boss.landT = 12; // Aplastamiento visual al aterrizar
+            playTone(70, 'square', 0.09, 0.07, 40);
             // Polvo al aterrizar
             for (let p = 0; p < 6; p++) {
               particles.push({
@@ -1762,26 +1796,49 @@
         if (arenaActive) {
           boss.shootTimer++;
           const shootInterval = boss.enraged ? 88 : 112;
-          if (boss.shootTimer >= shootInterval) {
+          if (boss.shootTimer >= shootInterval && !(boss.attackAnim > 0)) {
             boss.shootTimer = 0;
+            boss.attackAnim = 26; // Pose de ataque: carga la llama y lanza a mitad de la animación
+            playTone(180, 'sawtooth', 0.2, 0.05, 460);
+          }
+        }
+        if (boss.attackAnim > 0) {
+          boss.attackAnim--;
+          if (boss.attackAnim === 14) {
             const dir = (player.x + player.w / 2) < (boss.x + boss.w / 2) ? -1 : 1;
             const playerIsHigh = player.y < boss.y + 10;
+            const muzzleX = boss.x + boss.w / 2 + dir * 42;
+            playTone(320, 'sawtooth', 0.14, 0.07, 120);
             bossProjectiles.push({
-              x: boss.x + (dir === -1 ? -6 : boss.w + 6),
-              y: boss.y + 30,
+              x: muzzleX,
+              y: boss.y + 44,
               vx: dir * (boss.enraged ? 3.5 : 3.0),
               vy: playerIsHigh ? -3.4 : -1.5,
               r: 9,
+              phase: Math.random() * Math.PI * 2,
               life: 155
             });
             if (boss.enraged) {
               bossProjectiles.push({
-                x: boss.x + (dir === -1 ? -6 : boss.w + 6),
-                y: boss.y + 18,
+                x: muzzleX,
+                y: boss.y + 34,
                 vx: dir * 2.8,
                 vy: playerIsHigh ? -1.4 : -3.8,
                 r: 8.5,
+                phase: Math.random() * Math.PI * 2,
                 life: 160
+              });
+            }
+            for (let p = 0; p < 8; p++) {
+              particles.push({
+                x: muzzleX,
+                y: boss.y + 44,
+                vx: dir * (1 + Math.random() * 3),
+                vy: (Math.random() - 0.5) * 3,
+                color: p % 2 === 0 ? '#f97316' : '#facc15',
+                r: 1.6 + Math.random() * 1.8,
+                life: 14,
+                maxLife: 14
               });
             }
           }
@@ -1789,7 +1846,7 @@
 
         // Colisión cuerpo a cuerpo con Boss (Saltar ARRIBA de su cabeza le hace GRAN daño!)
         if (rectIntersect(player, boss)) {
-          const isStompOnHead = player.vy > 0 && (player.y + player.h - player.vy) <= boss.y + 30;
+          const isStompOnHead = player.vy > 0 && (player.y + player.h - player.vy) <= boss.y + 34;
           if (isStompOnHead) {
             const bounceDir = (player.x + player.w / 2) < (boss.x + boss.w / 2) ? -1 : 1;
             player.y = boss.y - player.h - 2;
@@ -1850,6 +1907,18 @@
         bp.y += bp.vy;
         bp.vy += 0.06;
         bp.life--;
+        if (bp.life % 5 === 0) {
+          particles.push({
+            x: bp.x + (Math.random() - 0.5) * 4,
+            y: bp.y + (Math.random() - 0.5) * 4,
+            vx: -bp.vx * 0.15 + (Math.random() - 0.5) * 0.6,
+            vy: -0.6 - Math.random() * 0.6,
+            color: bp.life % 10 === 0 ? '#facc15' : '#ef4444',
+            r: 1.8,
+            life: 10,
+            maxLife: 10
+          });
+        }
 
         // Colisión con jugador
         const dist = Math.hypot(bp.x - (player.x + player.w / 2), bp.y - (player.y + player.h / 2));
@@ -4020,15 +4089,15 @@
       ctx.fillText('ABIERTO', shopX + 132.5, 284, 46);
       ctx.restore();
 
-      // DIBUJAR FINAL BOSS EN NIVEL 3 (Freezer horizontal con tapa curva azul)
+      // DIBUJAR FINAL BOSS EN NIVEL 3 (Robot Heladero)
       if (currentLevel === 3 && boss && boss.alive) {
         ctx.save();
         const bx = boss.x;
         const by = boss.y;
         const isHit = boss.hitTimer > 0;
-        const bossGroundY = boss.baseY ?? 302;
+        const bossGroundY = boss.baseY ?? 286;
         const grounded = by >= bossGroundY - 1;
-        const rattleY = grounded ? Math.sin(frameCount * (boss.enraged ? 0.42 : 0.24)) * 1.1 : 0;
+        const rattleY = grounded ? Math.sin(frameCount * (boss.enraged ? 0.42 : 0.22)) * 1.4 : 0;
         const shakeX = isHit ? (frameCount % 2 === 0 ? -2.2 : 2.2) : 0;
 
         // Sombra proyectada en la vereda (se achica cuando salta)
@@ -4040,9 +4109,9 @@
         ctx.fill();
 
         // Barra de salud superior del Boss
-        const barW = boss.w + 18;
-        const barX = bx - 9;
-        const barY = by - 34;
+        const barW = Math.max(boss.w + 42, 110);
+        const barX = bx + boss.w / 2 - barW / 2;
+        const barY = by - 46;
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(barX, barY, barW, 15);
         ctx.strokeStyle = boss.enraged ? '#f97316' : '#ef4444';
@@ -4056,39 +4125,135 @@
         ctx.fillStyle = '#ffffff';
         ctx.font = '6px ' + PIXEL_FONT;
         ctx.textAlign = 'center';
-        ctx.fillText(`FREEZER HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, barY + 10.5, barW - 8);
+        ctx.fillText(`ROBOT HP: ${boss.hp}/${boss.maxHp}`, bx + boss.w / 2, barY + 10.5, barW - 8);
 
-        // Indicador brillante del punto débil arriba de la tapa de vidrio
+        // Indicador brillante del punto débil arriba de la cabeza
         const bobArrow = Math.sin(frameCount * 0.2) * 2.5;
         ctx.fillStyle = '#facc15';
         ctx.strokeStyle = '#090d16';
         ctx.lineWidth = 2.5;
         ctx.font = '6px ' + PIXEL_FONT;
-        ctx.strokeText('▼ TAPA ▼', bx + boss.w / 2, by - 7 + bobArrow);
-        ctx.fillText('▼ TAPA ▼', bx + boss.w / 2, by - 7 + bobArrow);
+        ctx.strokeText('▼ CABEZA ▼', bx + boss.w / 2, by - 17 + bobArrow);
+        ctx.fillText('▼ CABEZA ▼', bx + boss.w / 2, by - 17 + bobArrow);
         ctx.textAlign = 'left';
 
-        // Vapor frío sutil desde la tapa de vidrio (más intenso en modo furia)
-        if (frameCount % (boss.enraged ? 6 : 16) === 0) {
+        // Chispas sutiles del Robot villano (rojizas, más intensas en modo furia)
+        if (frameCount % (boss.enraged ? 6 : 18) === 0) {
           particles.push({
-            x: bx + 18 + Math.random() * (boss.w - 36),
-            y: by + 6,
+            x: bx + 14 + Math.random() * (boss.w - 28),
+            y: by + 8,
             vx: (Math.random() - 0.5) * 1.1,
-            vy: boss.enraged ? -1.6 : -0.9,
-            color: boss.enraged ? 'rgba(252, 165, 165, 0.72)' : 'rgba(224, 242, 254, 0.68)',
-            r: Math.random() * 3.2 + 2,
-            life: 24,
-            maxLife: 24
+            vy: boss.enraged ? -1.6 : -0.85,
+            color: boss.enraged ? 'rgba(249, 115, 22, 0.78)' : 'rgba(148, 163, 184, 0.6)',
+            r: Math.random() * 2.6 + 1.6,
+            life: 22,
+            maxLife: 22
           });
         }
 
         const faceRight = (player.x + player.w / 2) > (bx + boss.w / 2);
-        const sprite = (isHit && bossFreezerFlashCanvas) ? bossFreezerFlashCanvas : bossFreezerImg;
-        const spriteReady = bossFreezerLoaded || (bossFreezerImg.complete && bossFreezerImg.naturalWidth > 0);
+        const faceSign = faceRight ? -1 : 1; // el sprite original mira a la IZQUIERDA
+        const airborne = by < bossGroundY - 2;
+        const moving = Math.abs(boss.vx) > 0.2;
+        const stepLen = boss.enraged ? 11 : 14;
+        const walkSeq = ['walk1', 'idle', 'walk2', 'idle'];
+
+        // Selección de pose según lo que está haciendo el villano
+        let poseName = 'idle';
+        if (isHit) poseName = 'hurt';
+        else if (boss.attackAnim > 0) poseName = 'attack';
+        else if (airborne) poseName = 'jump';
+        else if (moving) poseName = walkSeq[Math.floor((boss.animDist || 0) / stepLen) % 4];
+        const poseObj = bossRobotPoses[poseName] || bossRobotPoses.idle;
+        const spriteReady = poseObj.loaded || (poseObj.img.complete && poseObj.img.naturalWidth > 0);
+        const sprite = (isHit && poseObj.flash && (boss.hitTimer % 6 < 3)) ? poseObj.flash : poseObj.img;
+
+        // Animación procedural: rebote al caminar, inclinación, aplastar/estirar, anticipación del salto
+        const walkBob = (grounded && moving && !isHit) ? -Math.abs(Math.sin((boss.animDist || 0) * 0.11)) * 2.6 : 0;
+        const jumpInterval = boss.enraged ? 125 : 165;
+        const antic = (grounded && !isHit && (boss.jumpTimer || 0) >= jumpInterval - 12)
+          ? Math.min(1, ((boss.jumpTimer || 0) - (jumpInterval - 12)) / 12) : 0;
+        const landSq = (boss.landT || 0) / 12;
+        let sx = 1, sy = 1, tilt = 0;
+        if (antic > 0) { sy -= 0.10 * antic; sx += 0.08 * antic; tilt = 0.03 * antic; }
+        if (landSq > 0) { sy -= 0.12 * landSq; sx += 0.10 * landSq; }
+        if (airborne) {
+          if (boss.vy < 0) { sy += 0.06; sx -= 0.05; } else { sy += 0.02; sx -= 0.02; }
+          tilt = boss.vy < 0 ? 0.05 : -0.04;
+        }
+        if (!airborne && moving && poseName !== 'attack' && !isHit) tilt = boss.enraged ? 0.075 : 0.045;
+        if (poseName === 'attack') {
+          const t = boss.attackAnim;                       // 26 → 0 (disparo en 14)
+          const wind = t > 14 ? (26 - t) / 12 : 0;           // carga: se echa hacia atrás
+          const kick = t <= 14 ? Math.max(0, t) / 14 : 0;    // lanzamiento: se proyecta hacia adelante
+          tilt = -0.07 * wind + 0.10 * (1 - kick) * (t <= 14 ? 1 : 0);
+          sx += 0.05 * (1 - kick) * (t <= 14 ? 1 : 0) - 0.03 * wind;
+          sy += 0.03 * wind;
+        }
+        if (isHit) tilt = -0.10 * Math.min(1, boss.hitTimer / 10);
+        const idleBreath = (!moving && !airborne && !isHit) ? Math.sin(frameCount * 0.12) * 0.015 : 0;
+        sy += idleBreath;
+
+        // Escala del sprite: cuerpo ~100px de alto, pies en el borde inferior de la caja
+        const SPR = 0.158;
+        const sprW = 720 * SPR;
+        const sprH = 760 * SPR;
+        const footX = bx + boss.w / 2 + shakeX;
+        const footY = by + boss.h + 1 + rattleY + walkBob;
+
+        // Posición aproximada del cucurucho en llamas para brillo y brasas (relativa a los pies, mirando a la izquierda)
+        const coneOff = {
+          idle: [-38, -68], walk1: [-38, -69], walk2: [-38, -68],
+          attack: [-41, -76], jump: [-37, -96], hurt: [-39, -64]
+        }[poseName] || [-38, -68];
+        const coneX = footX + coneOff[0] * faceSign;
+        const coneY = footY + coneOff[1];
+
+        // Aura de furia detrás del villano
+        if (boss.enraged) {
+          const pulse = 0.5 + 0.5 * Math.sin(frameCount * 0.25);
+          const aura = ctx.createRadialGradient(footX, footY - 48, 6, footX, footY - 48, 72);
+          aura.addColorStop(0, `rgba(239, 68, 68, ${(0.30 + 0.16 * pulse).toFixed(2)})`);
+          aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(footX, footY - 48, 72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Resplandor del cucurucho en llamas (más grande al cargar el ataque)
+        {
+          const flicker = 0.85 + 0.15 * Math.sin(frameCount * 0.9 + 1.3);
+          const big = poseName === 'attack' ? 1.7 : 1;
+          const gr = 20 * big * flicker;
+          const glow = ctx.createRadialGradient(coneX, coneY, 2, coneX, coneY, gr);
+          glow.addColorStop(0, `rgba(251, 146, 60, ${(0.55 * (poseName === 'attack' ? 1.2 : 1)).toFixed(2)})`);
+          glow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(coneX, coneY, gr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (frameCount % (boss.enraged || poseName === 'attack' ? 3 : 7) === 0) {
+            particles.push({
+              x: coneX + (Math.random() - 0.5) * 8,
+              y: coneY - 4,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: -0.8 - Math.random() * 0.9,
+              color: Math.random() > 0.5 ? '#f97316' : '#facc15',
+              r: 1.3 + Math.random() * 1.2,
+              life: 18,
+              maxLife: 18
+            });
+          }
+        }
 
         ctx.save();
-        ctx.translate(bx + boss.w / 2 + shakeX, by + boss.h / 2 + rattleY);
-        if (faceRight) ctx.scale(-1, 1);
+        ctx.translate(footX, footY);
+        ctx.rotate(-tilt * faceSign);
+        ctx.scale(faceSign * sx, sy);
         if (boss.enraged) {
           ctx.shadowColor = frameCount % 16 < 8 ? '#ef4444' : '#f97316';
           ctx.shadowBlur = 14;
@@ -4100,41 +4265,62 @@
           ctx.shadowBlur = 8;
         }
         if (spriteReady) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(sprite, -boss.w / 2, -boss.h / 2, boss.w, boss.h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          // Ancla: x=360 (centro del cuerpo) y y=730 (pies) dentro del lienzo 720x760 del sprite
+          ctx.drawImage(sprite, -360 * SPR, -730 * SPR, sprW, sprH);
         } else {
-          // Fallback vectorial con la forma del freezer blanco y marco azul
-          ctx.fillStyle = isHit ? '#e0f2fe' : '#f8fafc';
-          ctx.fillRect(-boss.w / 2, -boss.h / 2 + 16, boss.w, boss.h - 24);
+          // Fallback vectorial minimalista del robot villano mientras carga el sprite
+          ctx.fillStyle = '#f8fafc';
           ctx.strokeStyle = '#090d16';
           ctx.lineWidth = 2;
-          ctx.strokeRect(-boss.w / 2, -boss.h / 2 + 16, boss.w, boss.h - 24);
-          ctx.fillStyle = '#2563eb';
-          ctx.fillRect(-boss.w / 2, -boss.h / 2, boss.w, 18);
-          ctx.fillStyle = '#bae6fd';
-          ctx.fillRect(-boss.w / 2 + 8, -boss.h / 2 + 3, boss.w - 16, 11);
+          ctx.fillRect(-20, -60, 40, 42);
+          ctx.strokeRect(-20, -60, 40, 42);
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-14, -56, 28, 36);
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(0, -76, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
           ctx.fillStyle = '#0f172a';
-          ctx.fillRect(-boss.w / 2 + 12, boss.h / 2 - 8, 12, 8);
-          ctx.fillRect(boss.w / 2 - 24, boss.h / 2 - 8, 12, 8);
+          ctx.fillRect(-13, -84, 24, 15);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-9, -78, 5, 3);
+          ctx.fillRect(1, -78, 5, 3);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(-14, -18, 10, 18);
+          ctx.fillRect(4, -18, 10, 18);
         }
         ctx.restore();
 
         ctx.restore();
       }
 
-      // Proyectiles del Boss
+      // Proyectiles del Boss: enemigos de fuego en miniatura (como las llamitas que se saltan)
       for (const bp of bossProjectiles) {
         ctx.save();
-        ctx.fillStyle = '#64748b';
-        ctx.shadowColor = '#475569';
-        ctx.shadowBlur = 8;
+        const scale = (bp.r || 9) / 17;
+        const auraRadius = 19 + Math.sin(frameCount * 0.25 + (bp.phase || 0)) * 2;
+        ctx.translate(bp.x, bp.y);
+        ctx.scale(scale, scale);
+
+        ctx.shadowColor = '#f97316';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
-        ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+        ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#94a3b8';
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#facc15';
         ctx.beginPath();
-        ctx.arc(bp.x - 2, bp.y - 2, bp.r * 0.45, 0, Math.PI * 2);
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-7, -4, 4, 4);
+        ctx.fillRect(3, -4, 4, 4);
         ctx.restore();
       }
 
@@ -4531,7 +4717,7 @@
           ctx.font = '8.5px ' + PIXEL_FONT_READABLE;
           ctx.fillStyle = '#4ade80';
           ctx.shadowBlur = 8;
-          ctx.fillText('¡El Freezer Industrial fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
+          ctx.fillText('¡El Robot Heladero fue vencido y la heladería salvada!', GAME_W / 2, 72, GAME_W - 36);
         }
         ctx.restore();
       }
