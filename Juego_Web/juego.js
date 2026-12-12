@@ -183,9 +183,9 @@
       const warnText = document.getElementById('replayWarnText');
       if (warnText) {
         if (typeof score === 'number' && score > 0) {
-          warnText.innerHTML = `Si jugás de nuevo ahora, vas a perder los <strong style="color:#facc15;">${score} pts</strong> de esta partida y <strong>no se van a cargar</strong> en el ranking semanal.`;
+          warnText.innerHTML = `Si jugás de nuevo ahora, vas a perder los <strong style="color:#facc15;">${score} pts</strong> de esta partida y <strong>no se van a cargar</strong> en el ranking.`;
         } else {
-          warnText.innerHTML = 'Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking semanal.';
+          warnText.innerHTML = 'Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking.';
         }
       }
       replayConfirmLockUntil = performance.now() + REPLAY_CONFIRM_LOCK_MS;
@@ -270,15 +270,15 @@
       const couponDesc = document.getElementById('couponDescText');
 
       const msgCfg = (typeof CONFIG_MENSAJE_FIN_PARTIDA !== 'undefined') ? CONFIG_MENSAJE_FIN_PARTIDA : {
-        titulo: '🏆 ¡CARGÁ TUS PUNTOS SEMANALES!',
-        descripcion: 'Podés cargar tus puntos de la semana para participar y ganar increíbles premios solo por jugar.'
+        titulo: '🏆 ¡CARGÁ TUS PUNTOS!',
+        descripcion: 'Podés cargar tus puntos para participar y ganar increíbles premios solo por jugar.'
       };
       if (canSubmitScore) {
         if (couponBadge) couponBadge.textContent = msgCfg.titulo;
         if (couponDesc) couponDesc.textContent = msgCfg.descripcion;
       } else {
         if (couponBadge) couponBadge.textContent = '🍦 ¡SUMÁ PUNTOS PARA PARTICIPAR!';
-        if (couponDesc) couponDesc.textContent = 'Necesitás sumar al menos 1 punto en una partida para cargar tu récord en el ranking semanal.';
+        if (couponDesc) couponDesc.textContent = 'Necesitás sumar al menos 1 punto en una partida para cargar tu récord en el ranking.';
       }
       if (couponBox) couponBox.classList.add('visible');
 
@@ -426,7 +426,7 @@
         return;
       }
 
-      const originalLabel = btnSave ? btnSave.textContent : '🏆 Cargar Puntos Semanales';
+      const originalLabel = btnSave ? btnSave.textContent : '🏆 Cargar Puntos';
       if (btnSave) {
         btnSave.disabled = true;
         btnSave.textContent = '⏳ Guardando...';
@@ -442,7 +442,7 @@
         if (nameInput) nameInput.value = '';
         if (contactInput) contactInput.value = '';
         if (typeof showExperienceToast === 'function') {
-          showExperienceToast('🏆 ¡Tus puntos se guardaron en el ranking semanal!', 4000);
+          showExperienceToast('🏆 ¡Tus puntos se guardaron en el ranking!', 4000);
         }
         goToTitleScreen();
       } catch (err) {
@@ -804,7 +804,7 @@
         if (!delBtn || !window.MalvinasDB || !window.MalvinasDB.isAdminLoggedIn()) return;
         const entryId = delBtn.getAttribute('data-entry-id');
         if (!entryId) return;
-        if (!confirm('¿Eliminar este puntaje del ranking semanal?')) return;
+        if (!confirm('¿Eliminar este puntaje del ranking?')) return;
         delBtn.disabled = true;
         try {
           await window.MalvinasDB.deleteEntry(entryId);
@@ -854,7 +854,7 @@
     // Reiniciar Ranking para nuevo sorteo (borra en Firestore)
     document.getElementById('resetRankingBtn').addEventListener('click', async () => {
       if (!window.MalvinasDB || !window.MalvinasDB.isAdminLoggedIn()) return;
-      if (!confirm('¿Reiniciar toda la tabla de posiciones en la base de datos para comenzar un nuevo sorteo semanal? Esta acción no se puede deshacer.')) return;
+      if (!confirm('¿Reiniciar toda la tabla de posiciones en la base de datos para comenzar un nuevo sorteo? Esta acción no se puede deshacer.')) return;
       const btn = document.getElementById('resetRankingBtn');
       const origText = btn ? btn.textContent : '🔄 Reiniciar Sorteo';
       if (btn) {
@@ -864,7 +864,7 @@
       try {
         await window.MalvinasDB.resetAllRankings();
         if (typeof showExperienceToast === 'function') {
-          showExperienceToast('🔄 Ranking semanal reiniciado correctamente.', 3800);
+          showExperienceToast('🔄 Ranking reiniciado correctamente.', 3800);
         }
       } catch (err) {
         console.error('[Admin] Error al reiniciar ranking:', err);
@@ -1927,8 +1927,8 @@
 
         // Subtítulo
         ctx.fillStyle = '#e2e8f0';
-        ctx.font = '600 23px "Segoe UI", Arial, sans-serif';
-        ctx.fillText('Escaneá con la cámara de tu celular, jugá y cargá tus puntos semanales:', W / 2, 272);
+        ctx.font = '600 26px "Segoe UI", Arial, sans-serif';
+        ctx.fillText('¡Jugá y cargá tus puntos!', W / 2, 272);
 
         // Tarjeta blanca del QR
         const qrBoxSize = 400;
@@ -1963,7 +1963,7 @@
         // Pasos / Premios
         const steps = [
           { tag: 'PASO 1', text: 'Jugá gratis online desde tu celular', vip: false },
-          { tag: 'PASO 2', text: 'Cargá tus puntos en el ranking semanal', vip: false },
+          { tag: 'PASO 2', text: 'Cargá tus puntos en el ranking', vip: false },
           { tag: 'PREMIO', text: '¡Ganá increíbles premios solo por jugar!', vip: true }
         ];
         let stepY = 796;

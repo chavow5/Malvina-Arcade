@@ -242,7 +242,7 @@
         } else if (db.getConnectionError() && validList.length === 0) {
           ul.innerHTML = `<li class="ranking-empty-state">⚠️ ${escapeHtml(db.getConnectionError())}</li>`;
         } else if (validList.length === 0) {
-          ul.innerHTML = '<li class="ranking-empty-state">🍦 ¡Todavía no hay puntajes esta semana! Jugá y sé el primero en subir tu récord.</li>';
+          ul.innerHTML = '<li class="ranking-empty-state">🍦 ¡Todavía no hay puntajes cargados! Jugá y sé el primero en subir tu récord.</li>';
         } else {
           validList.slice(0, 10).forEach((item, idx) => {
             const li = document.createElement('li');
@@ -289,8 +289,8 @@
           adminList.forEach((item, idx) => {
             const tr = document.createElement('tr');
             const statusHtml = item.verified
-              ? '<span class="badge-ok">✔ Verificado</span>'
-              : '<span class="badge-warn">⚠️ Revisar</span>';
+              ? '<span class="badge-ok" title="Verificado" aria-label="Verificado">✔</span>'
+              : '<span class="badge-warn" title="Revisar puntaje" aria-label="Revisar puntaje">⚠️</span>';
             const timeLabel = formatPlayTime(item.playTimeSec);
             const timeCell = timeLabel
               ? `<span class="admin-time-val">⏱ ${timeLabel}</span>`
@@ -301,7 +301,7 @@
               <td>${escapeHtml(item.contact)}</td>
               <td><strong style="color:#facc15">${item.score}</strong></td>
               <td>${timeCell}</td>
-              <td>${statusHtml}</td>
+              <td class="admin-status-cell">${statusHtml}</td>
               <td><button type="button" class="btn-delete-row" data-entry-id="${escapeHtml(item.id)}" title="Eliminar registro">🗑️</button></td>
             `;
             tbody.appendChild(tr);

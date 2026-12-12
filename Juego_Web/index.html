@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
 
@@ -185,7 +185,7 @@
   <div class="modal-overlay" id="rankingModal">
     <div class="modal-box" style="max-width:580px;">
       <div class="modal-title">🏆 Salón de la Fama — Top 10</div>
-      <div class="modal-sub">Heladería Las Malvinas — Ranking semanal: cargá tus puntos y ganá increíbles premios por jugar:</div>
+      <div class="modal-sub">Heladería Las Malvinas — Ranking: cargá tus puntos y ganá increíbles premios por jugar:</div>
 
       <ul class="ranking-list" id="rankingList" style="max-height:360px; overflow-y:auto; margin:14px 0;"></ul>
 
@@ -306,7 +306,7 @@
   <div class="modal-overlay" id="pauseModal">
     <div class="modal-box" style="max-width:440px; text-align:center;">
       <div class="modal-title">⏸ Juego en Pausa</div>
-      <div class="modal-sub">Llevás <strong id="pauseScoreText" style="color:var(--accent-yellow);font-size:1.05rem;">0 pts</strong><span id="pauseTimeWrap" style="display:none;"> · <strong id="pauseTimeText" style="color:#67e8f9;">⏱ 0:00</strong></span>. Podés continuar o cargar tus puntos en el ranking semanal.</div>
+      <div class="modal-sub">Llevás <strong id="pauseScoreText" style="color:var(--accent-yellow);font-size:1.05rem;">0 pts</strong><span id="pauseTimeWrap" style="display:none;"> · <strong id="pauseTimeText" style="color:#67e8f9;">⏱ 0:00</strong></span>. Podés continuar o cargar tus puntos en el ranking.</div>
       <div class="modal-actions" style="flex-direction:column; gap:10px; margin-top:18px;">
         <button type="button" class="btn btn-pink" id="btnResumeGame" style="width:100%;">▶ Continuar Partida</button>
         <button type="button" class="btn btn-cyan" id="btnPauseSaveScore" style="width:100%;">🏆 Cargar tus Puntos</button>
@@ -321,8 +321,8 @@
       <div class="modal-sub">Lograste <strong id="finalScoreText" style="color:var(--accent-yellow);font-size:1.1rem;">0 pts</strong><span id="finalTimeWrap" style="display:none;"> en <strong id="finalTimeText" style="color:#67e8f9;">⏱ 0:00</strong></span> en Heladería Las Malvinas.</div>
 
       <div class="coupon-box visible" id="couponBox">
-        <span id="couponBadge" style="font-weight:bold;color:#facc15;display:block;margin-bottom:6px;">🏆 ¡CARGÁ TUS PUNTOS SEMANALES!</span>
-        <small id="couponDescText" style="color:#e2e8f0;font-size:0.86rem;line-height:1.45;display:block;">Podés cargar tus puntos de la semana para participar y ganar increíbles premios solo por jugar.</small>
+        <span id="couponBadge" style="font-weight:bold;color:#facc15;display:block;margin-bottom:6px;">🏆 ¡CARGÁ TUS PUNTOS!</span>
+        <small id="couponDescText" style="color:#e2e8f0;font-size:0.86rem;line-height:1.45;display:block;">Podés cargar tus puntos para participar y ganar increíbles premios solo por jugar.</small>
       </div>
 
       <form id="scoreForm">
@@ -336,7 +336,7 @@
         </div>
         <div id="scoreFormError" class="admin-error-msg" style="display:none;"></div>
         <div class="modal-actions modal-end-actions">
-          <button type="submit" class="btn btn-pink" id="btnSaveScore">🏆 Cargar Puntos Semanales</button>
+          <button type="submit" class="btn btn-pink" id="btnSaveScore">🏆 Cargar Puntos</button>
           <button type="button" class="btn btn-cyan" id="btnPlayAgain">🔄 Jugar de nuevo</button>
           <button type="button" class="btn btn-yellow" id="btnEndHome">🏠 Inicio</button>
         </div>
@@ -349,10 +349,10 @@
     <div class="modal-box replay-warn-box">
       <div class="modal-title" style="color:#facc15;">⚠️ ¡No vas a cargar tus puntos!</div>
       <div class="modal-sub" id="replayWarnText" style="color:#e2e8f0; line-height:1.5; margin-bottom:14px;">
-        Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking semanal.
+        Si jugás de nuevo ahora, <strong>no vas a cargar tus puntos</strong> de esta partida en el ranking.
       </div>
       <div class="replay-warn-note">
-        🏆 Para participar por premios de la semana, primero cargá tus puntos.
+        🏆 Para participar por increíbles premios, primero cargá tus puntos.
       </div>
       <div class="modal-actions modal-end-actions" style="margin-top:16px;">
         <button type="button" class="btn btn-pink" id="btnCancelReplay">🏆 Volver y Cargar Puntos</button>
@@ -365,7 +365,7 @@
   <div class="modal-overlay" id="adminLoginModal">
     <div class="modal-box" style="max-width:440px; border-color: var(--accent-cyan);">
       <div class="modal-title">🔐 Acceso Administrador</div>
-      <div class="modal-sub">Ingresá la contraseña de Heladería Las Malvinas para ver los participantes y gestionar el sorteo semanal.</div>
+      <div class="modal-sub">Ingresá la contraseña de Heladería Las Malvinas para ver los participantes y gestionar el sorteo.</div>
       <form id="adminLoginForm">
         <div class="form-group">
           <label for="adminPasswordInput">Contraseña de Administrador *</label>
@@ -441,7 +441,7 @@
               <th>WhatsApp / Instagram</th>
               <th>Puntaje</th>
               <th>Tiempo</th>
-              <th>Validación</th>
+              <th style="text-align:center;">Validación</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -476,7 +476,7 @@
       <div class="qr-modal-header">
         <div class="qr-brand-tag">🍨 HELADERÍA LAS MALVINAS 🍨</div>
         <h2 class="qr-main-title">¡JUGÁ MIENTRAS DISFRUTÁS TU HELADO!</h2>
-        <p class="qr-sub-text">Escaneá con la cámara de tu celular, jugá y cargá tus puntos semanales:</p>
+        <p class="qr-sub-text">¡Jugá y cargá tus puntos!</p>
       </div>
 
       <div class="qr-body-content">
@@ -492,7 +492,7 @@
           </div>
           <div class="qr-discounts-list">
             <div class="qr-tier"><span class="qr-pts">🎮 Paso 1</span> <span class="qr-off">Jugá gratis online</span></div>
-            <div class="qr-tier"><span class="qr-pts">📊 Paso 2</span> <span class="qr-off">Cargá tus puntos semanales</span></div>
+            <div class="qr-tier"><span class="qr-pts">📊 Paso 2</span> <span class="qr-off">Cargá tus puntos</span></div>
             <div class="qr-tier vip"><span class="qr-pts">🏆 Premio</span> <span class="qr-off">¡Ganá increíbles premios por jugar!</span></div>
           </div>
         </div>
@@ -532,13 +532,13 @@
   </div> <!-- FIN DE ARCADE-CONTAINER (INCLUYE TODAS LAS VISTAS Y MODALES PARA PANTALLA COMPLETA) -->
 
   <!-- 1. PARTE DE EDICIÓN: Sabores, cupones, vidas, textos y ajustes -->
-  <script src="edicion.js"></script>
+  <script src="edicion.js?v=2"></script>
 
   <!-- 2. PARTE DE LÓGICA: Motor de física, colisiones, renderizado y audio -->
-  <script src="logica.js?v=29"></script>
+  <script src="logica.js?v=31"></script>
 
   <!-- 3. PARTE DE JUEGO: Bucle principal, pantallas, controles y modales -->
-  <script src="juego.js?v=15"></script>
+  <script src="juego.js?v=16"></script>
 
   <!-- 4. SERVICIO FIREBASE: Ranking en vivo (Firestore) y Login Admin (Firebase Auth) -->
   <script type="module" src="firebase-service.js?v=12"></script>

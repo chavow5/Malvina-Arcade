@@ -61,10 +61,10 @@ const CONFIG_NIVELES = {
   }
 };
 
-// 3. MENSAJE DE FIN DE PARTIDA (CARGA DE PUNTOS SEMANALES)
+// 3. MENSAJE DE FIN DE PARTIDA (CARGA DE PUNTOS)
 const CONFIG_MENSAJE_FIN_PARTIDA = {
-  titulo: '🏆 ¡CARGÁ TUS PUNTOS SEMANALES!',
-  descripcion: 'Podés cargar tus puntos de la semana para participar y ganar increíbles premios solo por jugar.'
+  titulo: '🏆 ¡CARGÁ TUS PUNTOS!',
+  descripcion: 'Podés cargar tus puntos para participar y ganar increíbles premios solo por jugar.'
 };
 
 // 4. AJUSTES DEL PERSONAJE (ANALÍA)
@@ -129,9 +129,9 @@ const CONFIG_MUSICA = {
 const CONFIG_CARTEL_QR = {
   titulo: 'HELADERÍA LAS MALVINAS',
   subtitulo: '¡JUGÁ MIENTRAS DISFRUTÁS TU HELADO!',
-  instrucciones: 'Escaneá con la cámara de tu celular, jugá y cargá tus puntos semanales:',
+  instrucciones: '¡Jugá y cargá tus puntos!',
   promo1: '🎮 Jugá gratis desde tu celular',
-  promo2: '📊 Cargá tus puntos en el ranking semanal',
+  promo2: '📊 Cargá tus puntos en el ranking',
   promo3: '🏆 ¡Ganá increíbles premios solo por jugar!',
   pie: '📍 Heladería Las Malvinas — La Rioja, Argentina'
 };

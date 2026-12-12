@@ -1793,17 +1793,22 @@
       position: sticky;
       top: 0;
     }
+    .admin-status-cell {
+      text-align: center;
+    }
     .badge-ok {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      background: rgba(22, 163, 74, 0.2);
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      background: rgba(22, 163, 74, 0.22);
+      border: 1px solid rgba(74, 222, 128, 0.45);
       color: #4ade80;
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-size: 0.72rem;
+      border-radius: 50%;
+      font-size: 0.95rem;
       font-weight: 700;
+      line-height: 1;
     }
 
     /* ESCENARIO PRINCIPAL (LOBBY & PRESENTACIÓN) */
@@ -2205,13 +2210,21 @@
   .qr-tier {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 10px;
     background: rgba(255, 255, 255, 0.08);
-    padding: 5px 12px;
+    padding: 6px 12px;
     border-radius: 8px;
     font-family: var(--font-pixel-readable);
     font-size: 0.78rem;
     border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .qr-pts {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qr-off {
+    text-align: right;
   }
   .qr-tier.vip {
     background: rgba(236, 72, 153, 0.25);
@@ -2253,14 +2266,16 @@
   .badge-warn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-    background: rgba(245, 158, 11, 0.2);
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: rgba(245, 158, 11, 0.22);
+    border: 1px solid rgba(251, 191, 36, 0.45);
     color: #fbbf24;
-    padding: 3px 8px;
-    border-radius: 99px;
-    font-size: 0.72rem;
+    border-radius: 50%;
+    font-size: 0.95rem;
     font-weight: 700;
+    line-height: 1;
   }
   .password-field-wrap {
     display: flex;
