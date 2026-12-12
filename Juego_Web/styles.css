@@ -1422,6 +1422,7 @@
       white-space: nowrap;
       flex-shrink: 0;
       text-align: right;
+      min-width: 9.8em;
     }
     @media (max-width: 480px) {
       .rank-right {
@@ -1433,6 +1434,7 @@
       }
       .rank-score {
         font-size: 0.76rem;
+        min-width: auto;
       }
     }
 
@@ -1765,6 +1767,10 @@
       border: 1px solid var(--border);
       border-radius: 8px;
     }
+    .admin-table-wrap th,
+    .admin-table-wrap td {
+      padding: 8px 9px;
+    }
     .admin-time-val {
       color: #67e8f9;
       font-weight: 700;
@@ -1788,11 +1794,15 @@
       top: 0;
     }
     .badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
       background: rgba(22, 163, 74, 0.2);
       color: #4ade80;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 99px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
     }
 
@@ -2241,11 +2251,15 @@
     line-height: 1.5;
   }
   .badge-warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
     background: rgba(245, 158, 11, 0.2);
     color: #fbbf24;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 99px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
   }
   .password-field-wrap {
