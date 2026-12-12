@@ -30,6 +30,7 @@ import {
   doc,
   writeBatch,
   query,
+  where,
   orderBy,
   limit,
   onSnapshot,
@@ -147,22 +148,25 @@ function subscribePublicRanking() {
   if (unsubPublic) return;
   const q = query(
     collection(db, PUBLIC_COLLECTION),
+    where('score', '>', 0),
     orderBy('score', 'desc'),
     limit(10)
   );
   unsubPublic = onSnapshot(
     q,
     (snapshot) => {
-      publicRanking = snapshot.docs.map((docSnap) => {
-        const d = docSnap.data();
-        return {
-          id: docSnap.id,
-          name: d.name || 'Jugador',
-          score: typeof d.score === 'number' ? d.score : 0,
-          verified: Boolean(d.verified),
-          createdAt: d.createdAt || null
-        };
-      });
+      publicRanking = snapshot.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: docSnap.id,
+            name: d.name || 'Jugador',
+            score: typeof d.score === 'number' ? d.score : 0,
+            verified: Boolean(d.verified),
+            createdAt: d.createdAt || null
+          };
+        })
+        .filter((entry) => entry.score > 0);
       publicLoaded = true;
       connectionError = null;
       notifyUi();
@@ -279,6 +283,9 @@ async function submitScore(name, contact, score) {
   const cleanContact = String(contact || '').trim().slice(0, 40);
   const cleanScore = Math.max(0, Math.min(MAX_ALLOWED_SCORE, Math.floor(Number(score) || 0)));
 
+  if (cleanScore <= 0) {
+    throw new Error('Necesitás sumar al menos 1 punto para cargar tu récord.');
+  }
   if (cleanName.length < 1) {
     throw new Error('Ingresá tu nombre o apodo.');
   }
@@ -360,7 +367,11 @@ async function loginAdmin(password) {
     return { ok: true };
   } catch (err) {
     console.error('[MalvinasDB] Error en login admin:', err);
-    return { ok: false, error: mapAuthError(err) };
+    return {
+      ok: false,
+      code: err && err.code ? err.code : '',
+      error: mapAuthError(err)
+    };
   }
 }
 

@@ -250,7 +250,9 @@
             : '🍨 ¡Fin de la Partida!';
         }
       }
-      document.getElementById('finalScoreText').textContent = score + ' pts';
+      const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
+      const canSubmitScore = currentScore > 0;
+      document.getElementById('finalScoreText').textContent = currentScore + ' pts';
 
       const couponBox = document.getElementById('couponBox');
       const couponBadge = document.getElementById('couponBadge');
@@ -260,15 +262,36 @@
         titulo: '🏆 ¡CARGÁ TUS PUNTOS SEMANALES!',
         descripcion: 'Podés cargar tus puntos de la semana para participar y ganar increíbles premios solo por jugar.'
       };
-      if (couponBadge) couponBadge.textContent = msgCfg.titulo;
-      if (couponDesc) couponDesc.textContent = msgCfg.descripcion;
+      if (canSubmitScore) {
+        if (couponBadge) couponBadge.textContent = msgCfg.titulo;
+        if (couponDesc) couponDesc.textContent = msgCfg.descripcion;
+      } else {
+        if (couponBadge) couponBadge.textContent = '🍦 ¡SUMÁ PUNTOS PARA PARTICIPAR!';
+        if (couponDesc) couponDesc.textContent = 'Necesitás sumar al menos 1 punto en una partida para cargar tu récord en el ranking semanal.';
+      }
       if (couponBox) couponBox.classList.add('visible');
 
       const nameInput = document.getElementById('playerName');
       const contactInput = document.getElementById('playerContact');
+      const btnSave = document.getElementById('btnSaveScore');
+      const btnReplay = document.getElementById('btnPlayAgain');
       const errBox = document.getElementById('scoreFormError');
-      if (nameInput) nameInput.value = '';
-      if (contactInput) contactInput.value = '';
+      const formGroups = registerModal ? registerModal.querySelectorAll('#scoreForm .form-group') : [];
+      formGroups.forEach((grp) => {
+        grp.style.display = canSubmitScore ? '' : 'none';
+      });
+      if (nameInput) {
+        nameInput.value = '';
+        nameInput.disabled = !canSubmitScore;
+      }
+      if (contactInput) {
+        contactInput.value = '';
+        contactInput.disabled = !canSubmitScore;
+      }
+      if (btnSave) {
+        btnSave.disabled = !canSubmitScore;
+        btnSave.style.display = canSubmitScore ? '' : 'none';
+      }
       if (errBox) {
         errBox.style.display = 'none';
         errBox.textContent = '';
@@ -278,8 +301,12 @@
       registerModal.classList.add('active');
 
       setTimeout(() => {
-        if (registerModal && registerModal.classList.contains('active') && nameInput) {
-          nameInput.focus();
+        if (registerModal && registerModal.classList.contains('active')) {
+          if (canSubmitScore && nameInput) {
+            nameInput.focus();
+          } else if (btnReplay) {
+            btnReplay.focus();
+          }
         }
       }, fromPause ? 60 : 180);
     }
@@ -291,7 +318,11 @@
           e.preventDefault();
           return;
         }
-        openReplayConfirmModal();
+        if (typeof score === 'number' && score > 0) {
+          openReplayConfirmModal();
+        } else {
+          restartFullGame();
+        }
       });
     }
 
@@ -341,6 +372,14 @@
     }
 
     document.getElementById('manualRegisterBtn').addEventListener('click', () => {
+      const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
+      if (currentScore <= 0) {
+        if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+        if (typeof showExperienceToast === 'function') {
+          showExperienceToast('🍦 ¡Jugá una partida y sumá puntos primero para registrar tu récord!', 4000);
+        }
+        return;
+      }
       gameState = 'GAMEOVER';
       openEndModal(false, { title: '🏆 Registrar mi Récord', lockMs: 250 });
     });
@@ -354,9 +393,18 @@
 
       const name = nameInput ? nameInput.value.trim() : '';
       const contact = contactInput ? contactInput.value.trim() : '';
+      const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
       if (errBox) {
         errBox.style.display = 'none';
         errBox.textContent = '';
+      }
+
+      if (currentScore <= 0) {
+        if (errBox) {
+          errBox.textContent = '⚠️ Necesitás sumar al menos 1 punto para cargar tu récord.';
+          errBox.style.display = 'block';
+        }
+        return;
       }
 
       if (!name || contact.length < 2) {
@@ -374,7 +422,7 @@
       }
 
       try {
-        await saveScoreToRanking(name, contact, score);
+        await saveScoreToRanking(name, contact, currentScore);
         if (typeof score !== 'undefined') score = 0;
         if (typeof conesCollected !== 'undefined') conesCollected = 0;
         if (typeof updateHud === 'function') updateHud();
@@ -416,6 +464,110 @@
     const btnChangePwdSubmit = document.getElementById('btnChangePwdSubmit');
     const adminLogoutBtn = document.getElementById('adminLogoutBtn');
 
+    const ADMIN_LOCK_STORAGE_KEY = 'malvinas_admin_auth_guard_v1';
+    const ADMIN_MAX_ATTEMPTS = 10;
+    const ADMIN_LOCK_DURATIONS_MS = [5 * 60 * 1000, 15 * 60 * 1000, 30 * 60 * 1000];
+    let adminGuardMemory = { fails: 0, lockLevel: 0, lockUntil: 0 };
+    let adminLockTimer = null;
+
+    function readAdminGuardState() {
+      try {
+        const raw = localStorage.getItem(ADMIN_LOCK_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            adminGuardMemory = {
+              fails: Math.max(0, Number(parsed.fails) || 0),
+              lockLevel: Math.max(0, Number(parsed.lockLevel) || 0),
+              lockUntil: Math.max(0, Number(parsed.lockUntil) || 0)
+            };
+          }
+        }
+      } catch (e) {}
+      return { ...adminGuardMemory };
+    }
+
+    function writeAdminGuardState(next) {
+      adminGuardMemory = {
+        fails: Math.max(0, Number(next.fails) || 0),
+        lockLevel: Math.max(0, Number(next.lockLevel) || 0),
+        lockUntil: Math.max(0, Number(next.lockUntil) || 0)
+      };
+      try {
+        localStorage.setItem(ADMIN_LOCK_STORAGE_KEY, JSON.stringify(adminGuardMemory));
+      } catch (e) {}
+    }
+
+    function resetAdminGuardState() {
+      writeAdminGuardState({ fails: 0, lockLevel: 0, lockUntil: 0 });
+      try {
+        localStorage.removeItem(ADMIN_LOCK_STORAGE_KEY);
+      } catch (e) {}
+      stopAdminLockTimer();
+    }
+
+    function stopAdminLockTimer() {
+      if (adminLockTimer) {
+        clearInterval(adminLockTimer);
+        adminLockTimer = null;
+      }
+    }
+
+    function getAdminLockRemainingMs() {
+      const st = readAdminGuardState();
+      return Math.max(0, st.lockUntil - Date.now());
+    }
+
+    function formatLockCountdown(ms) {
+      const totalSec = Math.max(1, Math.ceil(ms / 1000));
+      const min = Math.floor(totalSec / 60);
+      const sec = totalSec % 60;
+      return `${min}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function syncAdminLockUi() {
+      stopAdminLockTimer();
+      const remaining = getAdminLockRemainingMs();
+      const locked = remaining > 0;
+
+      if (adminPasswordInput) adminPasswordInput.disabled = locked;
+      if (toggleAdminPwdBtn) toggleAdminPwdBtn.disabled = locked;
+      if (btnAdminLoginSubmit) {
+        btnAdminLoginSubmit.disabled = locked;
+        btnAdminLoginSubmit.textContent = locked ? '🔒 Bloqueado' : '🔓 Entrar al Panel';
+      }
+
+      if (locked) {
+        if (adminLoginError) {
+          adminLoginError.textContent = `🔒 Demasiados intentos fallidos. Volvé a intentar en ${formatLockCountdown(remaining)}.`;
+          adminLoginError.style.display = 'block';
+        }
+        adminLockTimer = setInterval(() => {
+          const left = getAdminLockRemainingMs();
+          if (left <= 0) {
+            stopAdminLockTimer();
+            if (adminPasswordInput) adminPasswordInput.disabled = false;
+            if (toggleAdminPwdBtn) toggleAdminPwdBtn.disabled = false;
+            if (btnAdminLoginSubmit) {
+              btnAdminLoginSubmit.disabled = false;
+              btnAdminLoginSubmit.textContent = '🔓 Entrar al Panel';
+            }
+            if (adminLoginError) {
+              adminLoginError.style.display = 'none';
+              adminLoginError.textContent = '';
+            }
+            if (adminLoginModal && adminLoginModal.classList.contains('active') && adminPasswordInput) {
+              adminPasswordInput.focus();
+            }
+          } else if (adminLoginError) {
+            adminLoginError.textContent = `🔒 Demasiados intentos fallidos. Volvé a intentar en ${formatLockCountdown(left)}.`;
+            adminLoginError.style.display = 'block';
+          }
+        }, 1000);
+      }
+      return locked;
+    }
+
     function openAdminAccess() {
       if (rankingModal) rankingModal.classList.remove('active');
       if (window.MalvinasDB && window.MalvinasDB.isAdminLoggedIn()) {
@@ -431,11 +583,15 @@
         adminPasswordInput.value = '';
         adminPasswordInput.type = 'password';
       }
+      if (toggleAdminPwdBtn) toggleAdminPwdBtn.textContent = '👁️';
+      const locked = syncAdminLockUi();
       if (adminLoginModal) {
         adminLoginModal.classList.add('active');
-        setTimeout(() => {
-          if (adminPasswordInput) adminPasswordInput.focus();
-        }, 60);
+        if (!locked) {
+          setTimeout(() => {
+            if (adminPasswordInput && !adminPasswordInput.disabled) adminPasswordInput.focus();
+          }, 60);
+        }
       }
     }
 
@@ -446,6 +602,7 @@
 
     if (toggleAdminPwdBtn && adminPasswordInput) {
       toggleAdminPwdBtn.addEventListener('click', () => {
+        if (adminPasswordInput.disabled) return;
         const isHidden = adminPasswordInput.type === 'password';
         adminPasswordInput.type = isHidden ? 'text' : 'password';
         toggleAdminPwdBtn.textContent = isHidden ? '🙈' : '👁️';
@@ -454,6 +611,7 @@
 
     if (closeAdminLoginBtn) {
       closeAdminLoginBtn.addEventListener('click', () => {
+        stopAdminLockTimer();
         if (adminLoginModal) adminLoginModal.classList.remove('active');
       });
     }
@@ -462,12 +620,14 @@
       adminLoginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!window.MalvinasDB) return;
+        if (syncAdminLockUi()) return;
+
         const pwd = adminPasswordInput ? adminPasswordInput.value : '';
         if (adminLoginError) {
           adminLoginError.style.display = 'none';
           adminLoginError.textContent = '';
         }
-        const origText = btnAdminLoginSubmit ? btnAdminLoginSubmit.textContent : '🔓 Entrar al Panel';
+        const origText = '🔓 Entrar al Panel';
         if (btnAdminLoginSubmit) {
           btnAdminLoginSubmit.disabled = true;
           btnAdminLoginSubmit.textContent = '⏳ Verificando...';
@@ -475,17 +635,54 @@
         try {
           const res = await window.MalvinasDB.loginAdmin(pwd);
           if (res.ok) {
+            resetAdminGuardState();
             if (adminPasswordInput) adminPasswordInput.value = '';
             if (adminLoginModal) adminLoginModal.classList.remove('active');
             renderRanking();
             if (adminModal) adminModal.classList.add('active');
-          } else if (adminLoginError) {
-            adminLoginError.textContent = '⚠️ ' + (res.error || 'Contraseña incorrecta.');
-            adminLoginError.style.display = 'block';
-            if (adminPasswordInput) adminPasswordInput.focus();
+          } else {
+            if (res.code === 'auth/network-request-failed') {
+              if (adminLoginError) {
+                adminLoginError.textContent = '⚠️ ' + (res.error || 'Sin conexión a internet.');
+                adminLoginError.style.display = 'block';
+              }
+            } else {
+              const st = readAdminGuardState();
+              if (res.code === 'auth/too-many-requests') {
+                const lvl = Math.min(Math.max(1, st.lockLevel + 1), ADMIN_LOCK_DURATIONS_MS.length);
+                const duration = ADMIN_LOCK_DURATIONS_MS[lvl - 1];
+                writeAdminGuardState({ fails: 0, lockLevel: lvl, lockUntil: Date.now() + duration });
+                if (adminPasswordInput) adminPasswordInput.value = '';
+                syncAdminLockUi();
+              } else {
+                const nextFails = st.fails + 1;
+                if (nextFails >= ADMIN_MAX_ATTEMPTS) {
+                  const duration = ADMIN_LOCK_DURATIONS_MS[Math.min(st.lockLevel, ADMIN_LOCK_DURATIONS_MS.length - 1)];
+                  writeAdminGuardState({
+                    fails: 0,
+                    lockLevel: Math.min(st.lockLevel + 1, ADMIN_LOCK_DURATIONS_MS.length),
+                    lockUntil: Date.now() + duration
+                  });
+                  if (adminPasswordInput) adminPasswordInput.value = '';
+                  syncAdminLockUi();
+                } else {
+                  const leftAttempts = ADMIN_MAX_ATTEMPTS - nextFails;
+                  writeAdminGuardState({ fails: nextFails, lockLevel: st.lockLevel, lockUntil: 0 });
+                  if (adminPasswordInput) {
+                    adminPasswordInput.value = '';
+                    adminPasswordInput.focus();
+                  }
+                  if (adminLoginError) {
+                    const intentoTxt = leftAttempts === 1 ? '1 intento' : `${leftAttempts} intentos`;
+                    adminLoginError.textContent = `⚠️ Contraseña incorrecta. Te queda${leftAttempts === 1 ? '' : 'n'} ${intentoTxt}.`;
+                    adminLoginError.style.display = 'block';
+                  }
+                }
+              }
+            }
           }
         } finally {
-          if (btnAdminLoginSubmit) {
+          if (getAdminLockRemainingMs() <= 0 && btnAdminLoginSubmit) {
             btnAdminLoginSubmit.disabled = false;
             btnAdminLoginSubmit.textContent = origText;
           }
@@ -677,9 +874,15 @@
       if (typeof BGM !== 'undefined' && BGM.stop) BGM.stop();
       if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
       if (pauseModal) {
+        const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
         const pauseScoreText = document.getElementById('pauseScoreText');
         if (pauseScoreText) {
-          pauseScoreText.textContent = (typeof score !== 'undefined' ? score : 0) + ' pts';
+          pauseScoreText.textContent = currentScore + ' pts';
+        }
+        const btnPauseSave = document.getElementById('btnPauseSaveScore');
+        if (btnPauseSave) {
+          btnPauseSave.disabled = currentScore <= 0;
+          btnPauseSave.title = currentScore <= 0 ? 'Sumá al menos 1 punto para cargar tu récord' : '';
         }
         pauseModalLockUntil = performance.now() + PAUSE_MODAL_LOCK_MS;
         pauseModal.classList.add('active');
@@ -1002,6 +1205,13 @@
     if (btnPauseSaveScore) {
       btnPauseSaveScore.addEventListener('click', () => {
         if (performance.now() < pauseModalLockUntil) return;
+        const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
+        if (currentScore <= 0) {
+          if (typeof showExperienceToast === 'function') {
+            showExperienceToast('🍦 Sumá al menos 1 punto antes de cargar tu récord.', 3600);
+          }
+          return;
+        }
         if (pauseModal) pauseModal.classList.remove('active');
         gameState = 'GAMEOVER';
         openEndModal(false, { fromPause: true, title: '🏆 ¡Cargá tus Puntos!' });
@@ -1157,7 +1367,8 @@
       const btnSave = document.getElementById('btnSaveScore');
       const btnReplay = document.getElementById('btnPlayAgain');
       const btnHome = document.getElementById('btnEndHome');
-      const actionBtns = [btnSave, btnReplay, btnHome].filter(Boolean);
+      const actionBtns = [btnSave, btnReplay, btnHome].filter((el) => el && !el.disabled && el.style.display !== 'none');
+      const inputsEnabled = Boolean(nameInput && !nameInput.disabled && contactInput && !contactInput.disabled);
 
       const isInput = (document.activeElement && document.activeElement.tagName === 'INPUT');
       const activeEl = document.activeElement;
@@ -1180,10 +1391,14 @@
       // FLECHA ABAJO / S (solo cuando no escribe en input de texto)
       if (e.key === 'ArrowDown' || (!isInput && e.code === 'KeyS')) {
         e.preventDefault();
-        if (activeEl === nameInput) {
+        if (!inputsEnabled) {
+          const curIdx = actionBtns.indexOf(activeEl);
+          const nextBtn = curIdx === -1 ? actionBtns[0] : actionBtns[(curIdx + 1) % actionBtns.length];
+          if (nextBtn) nextBtn.focus();
+        } else if (activeEl === nameInput) {
           if (contactInput) contactInput.focus();
         } else if (activeEl === contactInput) {
-          if (btnSave) btnSave.focus();
+          if (actionBtns[0]) actionBtns[0].focus();
         } else if (actionBtns.includes(activeEl)) {
           if (nameInput) nameInput.focus();
         } else {
@@ -1196,8 +1411,12 @@
       // FLECHA ARRIBA / W (solo cuando no escribe en input de texto)
       if (e.key === 'ArrowUp' || (!isInput && e.code === 'KeyW')) {
         e.preventDefault();
-        if (activeEl === nameInput) {
-          if (btnSave) btnSave.focus();
+        if (!inputsEnabled) {
+          const curIdx = actionBtns.indexOf(activeEl);
+          const prevBtn = curIdx === -1 ? actionBtns[0] : actionBtns[(curIdx - 1 + actionBtns.length) % actionBtns.length];
+          if (prevBtn) prevBtn.focus();
+        } else if (activeEl === nameInput) {
+          if (actionBtns[0]) actionBtns[0].focus();
         } else if (activeEl === contactInput) {
           if (nameInput) nameInput.focus();
         } else if (actionBtns.includes(activeEl)) {
@@ -1231,21 +1450,21 @@
 
       // ENTER
       if (e.key === 'Enter' || e.code === 'Enter') {
-        if (activeEl === nameInput) {
+        if (inputsEnabled && activeEl === nameInput) {
           e.preventDefault();
           if (contactInput) contactInput.focus();
           if (soundEnabled && typeof SFX !== 'undefined' && SFX.select) SFX.select();
           return;
         }
-        if (activeEl === contactInput) {
+        if (inputsEnabled && activeEl === contactInput) {
           e.preventDefault();
           const nameVal = nameInput ? nameInput.value.trim() : '';
           const contactVal = contactInput ? contactInput.value.trim() : '';
           if (nameVal && contactVal) {
-            if (btnSave) btnSave.click();
+            if (btnSave && !btnSave.disabled) btnSave.click();
           } else if (!nameVal && nameInput) {
             nameInput.focus();
-          } else if (btnSave) {
+          } else if (btnSave && !btnSave.disabled) {
             btnSave.focus();
           }
           if (soundEnabled && typeof SFX !== 'undefined' && SFX.select) SFX.select();
@@ -1253,7 +1472,11 @@
         }
         if (activeEl === btnReplay) {
           e.preventDefault();
-          openReplayConfirmModal();
+          if (typeof score === 'number' && score > 0) {
+            openReplayConfirmModal();
+          } else {
+            restartFullGame();
+          }
           return;
         }
         if (activeEl === btnHome) {
@@ -1261,11 +1484,12 @@
           goToTitleScreen();
           return;
         }
-        if (activeEl === btnSave) {
+        if (activeEl === btnSave && !btnSave.disabled) {
           return;
         }
         e.preventDefault();
-        if (nameInput) nameInput.focus();
+        if (inputsEnabled && nameInput) nameInput.focus();
+        else if (actionBtns[0]) actionBtns[0].focus();
         return;
       }
     }
@@ -1281,7 +1505,7 @@
             document.getElementById('btnResumeGame'),
             document.getElementById('btnPauseSaveScore'),
             document.getElementById('btnPauseHome')
-          ].filter(Boolean);
+          ].filter((el) => el && !el.disabled);
           if (performance.now() < pauseModalLockUntil) {
             if (['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Escape'].includes(e.key) || ['KeyW', 'KeyS', 'KeyP', 'Space', 'Enter', 'Escape'].includes(e.code)) {
               e.preventDefault();
@@ -2444,7 +2668,7 @@
               document.getElementById('btnResumeGame'),
               document.getElementById('btnPauseSaveScore'),
               document.getElementById('btnPauseHome')
-            ];
+            ].filter((el) => el && !el.disabled);
             if (performance.now() < pauseModalLockUntil) {
               syncPrevState(state);
               return;
@@ -2524,7 +2748,7 @@
               document.getElementById('btnSaveScore'),
               document.getElementById('btnPlayAgain'),
               document.getElementById('btnEndHome')
-            ];
+            ].filter((el) => el && !el.disabled && el.style.display !== 'none');
             if (performance.now() < registerModalLockUntil) {
               syncPrevState(state);
               return;

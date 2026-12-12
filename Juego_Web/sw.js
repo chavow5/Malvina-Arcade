@@ -1,12 +1,12 @@
-const CACHE_NAME = 'malvinas-arcade-v23';
+const CACHE_NAME = 'malvinas-arcade-v28';
 const CORE_ASSETS = [
   '/',
   '/index.html',
-  '/styles.css?v=6',
+  '/styles.css?v=10',
   '/edicion.js',
-  '/logica.js?v=23',
-  '/juego.js?v=7',
-  '/firebase-service.js?v=9',
+  '/logica.js?v=24',
+  '/juego.js?v=12',
+  '/firebase-service.js?v=11',
   '/manifest.webmanifest',
   '/logo_heladeria_malvinas.png',
   '/sprites/cucurucho_pixel.png?v=2',

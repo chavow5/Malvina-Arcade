@@ -224,19 +224,20 @@
 
       if (ul) {
         ul.innerHTML = '';
+        const validList = list.filter((item) => item && Number(item.score) > 0);
         if (!db || !db.isPublicLoaded()) {
           ul.innerHTML = '<li class="ranking-empty-state">⏳ Cargando Salón de la Fama en vivo...</li>';
-        } else if (db.getConnectionError() && list.length === 0) {
+        } else if (db.getConnectionError() && validList.length === 0) {
           ul.innerHTML = `<li class="ranking-empty-state">⚠️ ${escapeHtml(db.getConnectionError())}</li>`;
-        } else if (list.length === 0) {
+        } else if (validList.length === 0) {
           ul.innerHTML = '<li class="ranking-empty-state">🍦 ¡Todavía no hay puntajes esta semana! Jugá y sé el primero en subir tu récord.</li>';
         } else {
-          list.slice(0, 10).forEach((item, idx) => {
+          validList.slice(0, 10).forEach((item, idx) => {
             const li = document.createElement('li');
             li.className = `ranking-item ${idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : ''}`;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
             li.innerHTML = `
-              <div style="display:flex; align-items:center; gap:8px;">
+              <div class="rank-left">
                 <span class="rank-pos">${medal}</span>
                 <span class="rank-name">${escapeHtml(item.name)}</span>
               </div>
