@@ -199,11 +199,23 @@
       return [];
     }
 
-    async function saveScoreToRanking(name, contact, score) {
+    async function saveScoreToRanking(name, contact, score, playTimeSec = null) {
       if (!window.MalvinasDB || typeof window.MalvinasDB.submitScore !== 'function') {
         throw new Error('Conectando con la base de datos. Esperá un segundo e intentá de nuevo.');
       }
-      return await window.MalvinasDB.submitScore(name, contact, score);
+      return await window.MalvinasDB.submitScore(name, contact, score, playTimeSec);
+    }
+
+    function formatPlayTime(totalSeconds) {
+      if (typeof totalSeconds !== 'number' || !Number.isFinite(totalSeconds) || totalSeconds < 0) return '';
+      const sec = Math.floor(totalSeconds);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${m}:${String(s).padStart(2, '0')}`;
     }
 
     function maskContact(contact) {
@@ -236,12 +248,19 @@
             const li = document.createElement('li');
             li.className = `ranking-item ${idx === 0 ? 'top-1' : idx === 1 ? 'top-2' : idx === 2 ? 'top-3' : ''}`;
             const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+            const timeLabel = formatPlayTime(item.playTimeSec);
+            const timeHtml = timeLabel
+              ? `<span class="rank-time" title="Tiempo de partida">⏱ ${timeLabel}</span>`
+              : '';
             li.innerHTML = `
               <div class="rank-left">
                 <span class="rank-pos">${medal}</span>
                 <span class="rank-name">${escapeHtml(item.name)}</span>
               </div>
-              <span class="rank-score">${item.score} pts</span>
+              <div class="rank-right">
+                ${timeHtml}
+                <span class="rank-score">${item.score} pts</span>
+              </div>
             `;
             ul.appendChild(li);
           });
@@ -253,7 +272,7 @@
       if (tbody) {
         tbody.innerHTML = '';
         if (!db || !db.isAdminLoggedIn()) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">🔐 Iniciá sesión como administrador para ver los participantes.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:18px;">🔐 Iniciá sesión como administrador para ver los participantes.</td></tr>';
           const totalEl = document.getElementById('adminTotalPlayers');
           const topEl = document.getElementById('adminTopScore');
           if (totalEl) totalEl.textContent = '0';
@@ -263,20 +282,25 @@
 
         const adminList = getAdminRanking();
         if (!db.isAdminLoaded()) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">⏳ Cargando participantes...</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:18px;">⏳ Cargando participantes...</td></tr>';
         } else if (adminList.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:18px;">🍦 Aún no hay participantes registrados en este sorteo.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#94a3b8; padding:18px;">🍦 Aún no hay participantes registrados en este sorteo.</td></tr>';
         } else {
           adminList.forEach((item, idx) => {
             const tr = document.createElement('tr');
             const statusHtml = item.verified
               ? '<span class="badge-ok">✔ Verificado</span>'
               : '<span class="badge-warn">⚠️ Revisar</span>';
+            const timeLabel = formatPlayTime(item.playTimeSec);
+            const timeCell = timeLabel
+              ? `<span class="admin-time-val">⏱ ${timeLabel}</span>`
+              : '<span style="color:#64748b;">—</span>';
             tr.innerHTML = `
               <td><strong>#${idx + 1}</strong></td>
               <td>${escapeHtml(item.name)}</td>
               <td>${escapeHtml(item.contact)}</td>
               <td><strong style="color:#facc15">${item.score}</strong></td>
+              <td>${timeCell}</td>
               <td>${statusHtml}</td>
               <td><button type="button" class="btn-delete-row" data-entry-id="${escapeHtml(item.id)}" title="Eliminar registro">🗑️</button></td>
             `;
@@ -462,6 +486,16 @@
     let sucursalMalvinasLoaded = false;
     sucursalMalvinasImg.onload = () => { sucursalMalvinasLoaded = true; };
 
+    const vanMalvinasImg = new Image();
+    vanMalvinasImg.src = "sprites/van_malvinas.png";
+    let vanMalvinasLoaded = false;
+    vanMalvinasImg.onload = () => { vanMalvinasLoaded = true; };
+
+    const biciHeladoImg = new Image();
+    biciHeladoImg.src = "sprites/bici_helado_malvinas.png";
+    let biciHeladoLoaded = false;
+    biciHeladoImg.onload = () => { biciHeladoLoaded = true; };
+
     let useHdSprite = true;
     let customPlayerImg = defaultMaestraImg;
     const spriteUpload = document.getElementById('spriteUpload');
@@ -627,6 +661,7 @@
       grounded: false,
       facing: 1,
       superMode: false,
+      superPersistent: false,
       superTimer: 0,
       superShotsLeft: 0,
       invincibleTimer: 0,
@@ -653,11 +688,17 @@
     let powerups = [];
     let enemies = [];
     let goalFlag = { x: 2450, y: 110, w: 20, h: 270, reached: false };
-    const LEVEL_TIME_LIMIT_SEC = { 1: 75, 2: 60, 3: 55 };
+    const LEVEL_TIME_LIMIT_SEC = { 1: 75, 2: 75, 3: 55 };
     const TIME_BONUS_STEP_SEC = 5;
     const TIME_BONUS_PER_STEP = 500;
     let levelElapsedFrames = 0;
+    let runElapsedFrames = 0;
     let lastTimeBonus = 0;
+
+    function getRunElapsedSeconds() {
+      if (!runElapsedFrames || runElapsedFrames <= 0) return 0;
+      return Math.max(1, Math.round(runElapsedFrames / 60));
+    }
 
     function getLevelBonusSecondsLeft() {
       const limitSec = LEVEL_TIME_LIMIT_SEC[currentLevel] || 0;
@@ -695,6 +736,11 @@
       player.scaleY = 1;
       player.shootRecoil = 0;
       player.stepDustTick = 0;
+      player.superMode = false;
+      player.superPersistent = false;
+      player.superTimer = 0;
+      player.superShotsLeft = 0;
+      if (typeof BGM !== 'undefined' && BGM.setSuperMode) BGM.setSuperMode(false);
       player.malviX = player.x + player.w / 2 - 28;
       player.malviY = player.y + player.h - 54;
 
@@ -836,32 +882,51 @@
         bossProjectiles = [];
         goalFlag = { x: 4850, y: 120, w: 16, h: 260, reached: false };
       } else if (lvl === 2) {
-        // NIVEL 2: Superdomo (Sabor 2: Dulce de Leche Granizado)
+        // NIVEL 2: Superdomo (Sabor 2: Dulce de Leche Granizado) — Recorrido extendido
         addFloatingText('🍮 ¡NIVEL 2: Superdomo! Recuperá Dulce de Leche', 90, 210, '#facc15');
 
         platforms.push({ x: 0, y: 380, w: 680, h: 70, type: 'ground' });
         platforms.push({ x: 800, y: 380, w: 650, h: 70, type: 'ground' });
         platforms.push({ x: 1580, y: 380, w: 860, h: 70, type: 'ground' });
         platforms.push({ x: 2570, y: 380, w: 660, h: 70, type: 'ground' });
-        platforms.push({ x: 3365, y: 380, w: 815, h: 70, type: 'ground' }); // Tramo final hasta la sucursal
+        platforms.push({ x: 3365, y: 380, w: 860, h: 70, type: 'ground' }); // Paseo de la Camioneta Las Malvinas
+        platforms.push({ x: 4355, y: 380, w: 1025, h: 70, type: 'ground' }); // Tramo final hasta la sucursal
 
-        // Plataformas flotantes y tubos
+        // Plataformas flotantes, tubos y vehículos oficiales Las Malvinas (bien separados a lo largo del nivel)
         platforms.push({ x: 350, y: 300, w: 54, h: 80, type: 'pipe' });
         platforms.push({ x: 520, y: 240, w: 130, h: 30, type: 'brick' });
         platforms.push({ x: 690, y: 290, w: 100, h: 26, type: 'ice' });
         platforms.push({ x: 960, y: 265, w: 150, h: 30, type: 'brick' });
         platforms.push({ x: 1180, y: 195, w: 150, h: 30, type: 'brick' });
         platforms.push({ x: 1460, y: 280, w: 110, h: 26, type: 'ice' });
+        // Tramo 3: Bici-Carrito de Helado Las Malvinas (techo saltable one-way)
+        platforms.push({
+          x: 1684, y: 276, w: 102, h: 12,
+          type: 'vehicleRoof', oneWay: true, vehicle: 'bici',
+          drawX: 1622, drawY: 256, drawW: 166, drawH: 124
+        });
         platforms.push({ x: 1850, y: 280, w: 120, h: 30, type: 'brick' });
         platforms.push({ x: 2030, y: 215, w: 120, h: 30, type: 'brick' });
-        // Extensión Superdomo
+        platforms.push({ x: 2220, y: 268, w: 120, h: 30, type: 'brick' });
+        // Tramo 4: Superdomo central
         platforms.push({ x: 2455, y: 292, w: 100, h: 26, type: 'ice' });
         platforms.push({ x: 2650, y: 300, w: 54, h: 80, type: 'pipe' });
         platforms.push({ x: 2785, y: 274, w: 130, h: 30, type: 'brick' });
         platforms.push({ x: 2965, y: 198, w: 135, h: 26, type: 'ice' });
         platforms.push({ x: 3245, y: 286, w: 105, h: 26, type: 'ice' });
+        // Tramo 5: Camioneta Van Las Malvinas (separada ~2100px de la bici, techo saltable one-way)
         platforms.push({ x: 3480, y: 274, w: 120, h: 30, type: 'brick' });
         platforms.push({ x: 3640, y: 204, w: 110, h: 26, type: 'ice' });
+        platforms.push({
+          x: 3901, y: 277, w: 136, h: 12,
+          type: 'vehicleRoof', oneWay: true, vehicle: 'van',
+          drawX: 3890, drawY: 274, drawW: 216, drawH: 106
+        });
+        // Tramo 6: Recta final extendida hasta la sucursal
+        platforms.push({ x: 4240, y: 288, w: 100, h: 26, type: 'ice' });
+        platforms.push({ x: 4435, y: 300, w: 54, h: 80, type: 'pipe' });
+        platforms.push({ x: 4575, y: 268, w: 130, h: 30, type: 'brick' });
+        platforms.push({ x: 4750, y: 198, w: 115, h: 26, type: 'ice' });
 
         mysteryBlocks.push({ x: 230, y: 265, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
         mysteryBlocks.push({ x: 1015, y: 165, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
@@ -869,32 +934,44 @@
         mysteryBlocks.push({ x: 2830, y: 168, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
         mysteryBlocks.push({ x: 3150, y: 272, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
         mysteryBlocks.push({ x: 3520, y: 170, w: 40, h: 36, used: false, reward: 'cone', bounce: 0 });
+        mysteryBlocks.push({ x: 4620, y: 164, w: 40, h: 36, used: false, reward: 'powerup', bounce: 0 });
 
         const conePositions2 = [
           [230, 215], [550, 195], [600, 195], [735, 240], [890, 330],
           [1000, 220], [1220, 150], [1275, 150], [1505, 230],
-          [1720, 330], [1890, 235], [2070, 170], [2220, 330], [2300, 330],
-          // Extensión Superdomo
+          // Sobre la Bici-Carrito Las Malvinas
+          [1705, 218], [1735, 208], [1765, 218],
+          [1890, 235], [2070, 170], [2255, 224], [2305, 224],
+          // Tramo central Superdomo
           [2480, 248], [2530, 248], [2812, 230], [2850, 230], [2888, 230],
           [2995, 154], [3033, 154], [3071, 154], [3272, 242], [3322, 242],
-          [3418, 342], [3512, 230], [3568, 230], [3695, 160], [3720, 342], [3775, 342]
+          [3418, 342], [3512, 230], [3568, 230], [3695, 160],
+          // Sobre la Camioneta Van Las Malvinas
+          [3930, 228], [3970, 218], [4010, 228],
+          // Tramo final extendido hasta la sucursal
+          [4265, 244], [4315, 244], [4605, 224], [4645, 224], [4685, 224],
+          [4780, 154], [4830, 154], [4920, 342], [4975, 342]
         ];
         conePositions2.forEach(([cx, cy]) => cones.push({ x: cx, y: cy, r: 14, collected: false }));
         cones.push({ x: 3033, y: 112, r: 15, collected: false, golden: true, points: 400 });
         cones.push({ x: 3695, y: 118, r: 15, collected: false, golden: true, points: 450 });
+        cones.push({ x: 4805, y: 112, r: 15, collected: false, golden: true, points: 450 });
 
         enemies.push({ x: 450, y: 344, w: 36, h: 36, vx: 1.7, minX: 415, maxX: 640, alive: true, type: 'flame' });
         enemies.push({ x: 920, y: 344, w: 36, h: 36, vx: -1.9, minX: 815, maxX: 1410, alive: true, type: 'sun' });
         enemies.push({ x: 1280, y: 344, w: 36, h: 36, vx: 2.0, minX: 815, maxX: 1410, alive: true, type: 'flame' });
-        enemies.push({ x: 1750, y: 344, w: 36, h: 36, vx: -1.9, minX: 1600, maxX: 2320, alive: true, type: 'sun' });
-        enemies.push({ x: 2150, y: 344, w: 36, h: 36, vx: 2.1, minX: 1600, maxX: 2320, alive: true, type: 'flame' });
+        enemies.push({ x: 1750, y: 344, w: 36, h: 36, vx: -1.9, minX: 1600, maxX: 2380, alive: true, type: 'sun' });
+        enemies.push({ x: 2150, y: 344, w: 36, h: 36, vx: 2.1, minX: 1600, maxX: 2380, alive: true, type: 'flame' });
         enemies.push({ x: 2800, y: 344, w: 36, h: 36, vx: 1.9, minX: 2720, maxX: 3180, alive: true, type: 'sun' });
         enemies.push({ x: 3120, y: 344, w: 36, h: 36, vx: -2.15, minX: 2720, maxX: 3180, alive: true, type: 'flame' });
-        enemies.push({ x: 3620, y: 344, w: 36, h: 36, vx: -2.1, minX: 3395, maxX: 3810, alive: true, type: 'flame' });
+        enemies.push({ x: 3620, y: 344, w: 36, h: 36, vx: -2.0, minX: 3395, maxX: 4160, alive: true, type: 'flame' });
+        enemies.push({ x: 4040, y: 344, w: 36, h: 36, vx: -1.95, minX: 3560, maxX: 4160, alive: true, type: 'sun' });
+        enemies.push({ x: 4680, y: 344, w: 36, h: 36, vx: 1.9, minX: 4510, maxX: 4990, alive: true, type: 'sun' });
+        enemies.push({ x: 4900, y: 344, w: 36, h: 36, vx: -2.1, minX: 4560, maxX: 4990, alive: true, type: 'flame' });
 
         boss = null;
         bossProjectiles = [];
-        goalFlag = { x: 3850, y: 120, w: 16, h: 260, reached: false };
+        goalFlag = { x: 5050, y: 120, w: 16, h: 260, reached: false };
       } else {
         // NIVEL 3: Centro (Sabor 3: Chocolate Malvinas & Boss Fight)
         addFloatingText('🍫 ¡NIVEL 3: Centro! Saltá sobre la cabeza del Robot', 90, 210, '#facc15');
@@ -994,13 +1071,18 @@
       document.getElementById('hudScore').textContent = String(score).padStart(5, '0');
       document.getElementById('hudCones').textContent = `🍦 x${conesCollected}`;
       if (player.superMode) {
-        const secLeft = Math.max(1, Math.ceil(player.superTimer / 60));
-        document.getElementById('hudPower').textContent = `⭐ SÚPER 1KG (${player.superShotsLeft}❄️ • ${secLeft}s)`;
+        if (player.superPersistent) {
+          document.getElementById('hudPower').textContent = '⭐ 1KG ACTIVO (+1❤️ • ∞❄️)';
+        } else {
+          const secLeft = Math.max(1, Math.ceil(player.superTimer / 60));
+          document.getElementById('hudPower').textContent = `⭐ SÚPER 1KG (${player.superShotsLeft}❄️ • ${secLeft}s)`;
+        }
       } else {
         document.getElementById('hudPower').textContent = '❄️ PODER MALVI';
       }
       document.getElementById('hudPower').style.color = player.superMode ? '#f472b6' : '#67e8f9';
-      document.getElementById('hudLives').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+      const shieldIcon = (player.superMode && player.superPersistent) ? ' 🛡️' : '';
+      document.getElementById('hudLives').textContent = ('❤️'.repeat(Math.max(0, lives)) || '💔') + shieldIcon;
     }
 
     function rectIntersect(a, b) {
@@ -1024,32 +1106,34 @@
     }
 
     function shootIceBall() {
-      const isSuper = player.superMode && player.superShotsLeft > 0;
-      // Modo normal: 1 copo de nieve por vez. Súper Modo 1KG: hasta 4 ráfagas locas en poco tiempo!
-      if (player.shootCooldown > 0 || (!isSuper && iceBalls.length >= 1) || gameState !== 'PLAYING') return;
+      const isPersistentSuper = player.superMode && player.superPersistent;
+      const isTempSuper = player.superMode && !player.superPersistent && player.superShotsLeft > 0;
+      const isSuper = isPersistentSuper || isTempSuper;
+      // Modo normal: 1 copo por vez. Nivel 3 con 1KG activo: disparo controlado al tocar (hasta 3 copos en pantalla, sin ráfaga loca).
+      if (player.shootCooldown > 0 || (!isSuper && iceBalls.length >= 1) || (isPersistentSuper && iceBalls.length >= 3) || gameState !== 'PLAYING') return;
       SFX.shoot();
       const normalCooldown = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.cooldownDisparo) ? CONFIG_JUGADOR.cooldownDisparo : 12;
-      player.shootCooldown = isSuper ? 10 : normalCooldown;
+      player.shootCooldown = isPersistentSuper ? 16 : (isTempSuper ? 10 : normalCooldown);
       // Sutil empujón visual al disparar (sin rotar el cuerpo)
-      player.shootRecoil = isSuper ? 4.5 : 3.5;
+      player.shootRecoil = isSuper ? 4.0 : 3.5;
       player.scaleX = 1.06;
       player.scaleY = 0.95;
 
-      // Copo de nieve principal (mismo daño en ambos modos, más veloz)
+      // Copo de nieve principal (mismo daño en ambos modos, más veloz con 1KG)
       iceBalls.push({
         x: player.facing === 1 ? player.x + player.w : player.x - 14,
         y: player.y + 16,
-        vx: player.facing * (isSuper ? 10.2 : 8.8),
+        vx: player.facing * (isSuper ? 9.8 : 8.8),
         vy: -1.2,
-        r: isSuper ? 10.5 : 8.5,
+        r: isSuper ? 10.0 : 8.5,
         angle: 0,
-        rotSpeed: (player.facing || 1) * (isSuper ? 0.26 : 0.22),
+        rotSpeed: (player.facing || 1) * (isSuper ? 0.25 : 0.22),
         isSuper: isSuper,
-        life: isSuper ? 80 : 62
+        life: isSuper ? 74 : 62
       });
 
-      // En Súper Modo 1KG dispara en abanico rápido (máximo 4 tiros locos) con el mismo daño por copo
-      if (isSuper) {
+      // Solo en el Súper Modo temporal (Niveles 1 y 2) dispara doble copo en abanico con tope de 4 tiros
+      if (isTempSuper) {
         iceBalls.push({
           x: player.facing === 1 ? player.x + player.w : player.x - 14,
           y: player.y + 10,
@@ -1091,12 +1175,14 @@
       if (player.invincibleTimer > 0) return;
       SFX.hurt();
       if (player.superMode) {
+        const wasPersistent = player.superPersistent;
         player.superMode = false;
+        player.superPersistent = false;
         player.superTimer = 0;
         player.superShotsLeft = 0;
         BGM.setSuperMode(false);
-        player.invincibleTimer = 70;
-        addFloatingText('¡Escudo Helado!', player.x, player.y - 10, '#67e8f9');
+        player.invincibleTimer = wasPersistent ? 80 : 70;
+        addFloatingText(wasPersistent ? '🛡️ ¡1KG salvó 1 vida!' : '¡Escudo Helado!', player.x, player.y - 10, '#67e8f9');
         updateHud();
       } else {
         lives--;
@@ -1163,6 +1249,7 @@
       if (gameState !== 'PLAYING') return;
       frameCount++;
       levelElapsedFrames++;
+      runElapsedFrames++;
 
       if (player.invincibleTimer > 0) player.invincibleTimer--;
       if (player.shootCooldown > 0) player.shootCooldown--;
@@ -1216,10 +1303,12 @@
         player.vy *= 0.83;
       }
 
-      // Súper Modo: Cuenta regresiva corta (6s / 4 tiros locos), música y estela dorada
+      // Súper Modo: en Nivel 3 queda activado como vida extra + tiros múltiples; en Niveles 1 y 2 dura 6s / 4 tiros
       if (player.superMode) {
-        player.superTimer--;
-        if (player.superTimer % 30 === 0) updateHud();
+        if (!player.superPersistent) {
+          player.superTimer--;
+          if (player.superTimer % 30 === 0) updateHud();
+        }
         // Estela mágica de estrellas y destellos dorados
         if (frameCount % 3 === 0) {
           particles.push({
@@ -1233,7 +1322,7 @@
             maxLife: 25
           });
         }
-        if (player.superTimer <= 0 || player.superShotsLeft <= 0) {
+        if (!player.superPersistent && (player.superTimer <= 0 || player.superShotsLeft <= 0)) {
           player.superMode = false;
           player.superTimer = 0;
           player.superShotsLeft = 0;
@@ -1243,8 +1332,8 @@
         }
       }
 
-      // Disparo continuo en ráfaga ("a lo loco") únicamente durante el Súper Modo 1KG
-      if (keys.shoot && player.superMode) {
+      // Disparo continuo en ráfaga ("a lo loco") únicamente durante el Súper Modo temporal (Niveles 1 y 2)
+      if (keys.shoot && player.superMode && !player.superPersistent) {
         shootIceBall();
       }
 
@@ -1265,7 +1354,7 @@
         if (player.vx > 0) player.vx = 0;
       }
 
-      const allSolids = [...platforms, ...mysteryBlocks];
+      const allSolids = [...platforms.filter(p => !p.oneWay), ...mysteryBlocks];
       for (const plat of allSolids) {
         if (rectIntersect(player, plat)) {
           if (player.vx > 0) {
@@ -1281,6 +1370,7 @@
       if (player.vy > 0) player.lastAirVy = player.vy;
 
       // Aplicar Y y colisionar
+      const prevBottom = player.y + player.h;
       player.y += player.vy;
       player.grounded = false;
 
@@ -1350,6 +1440,14 @@
       }
 
       for (const plat of platforms) {
+        if (plat.oneWay) {
+          if (player.vy > 0 && prevBottom <= plat.y + 8 && rectIntersect(player, plat)) {
+            player.y = plat.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+          continue;
+        }
         if (rectIntersect(player, plat)) {
           if (player.vy > 0) {
             player.y = plat.y - player.h;
@@ -1410,6 +1508,10 @@
       // Caída al vacío
       if (player.y > GAME_H + 60) {
         player.superMode = false;
+        player.superPersistent = false;
+        player.superTimer = 0;
+        player.superShotsLeft = 0;
+        BGM.setSuperMode(false);
         hurtPlayer();
       }
 
@@ -1534,14 +1636,29 @@
             addFloatingText('+200 🍦', player.x, player.y - 18, '#facc15');
             updateHud();
           } else {
-            player.superMode = true;
-            player.superTimer = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.duracionSuperPoder) ? CONFIG_JUGADOR.duracionSuperPoder : 360;
-            player.superShotsLeft = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.tirosSuperPoder) ? CONFIG_JUGADOR.tirosSuperPoder : 4;
             const pts1kg = (typeof CONFIG_PUNTOS !== 'undefined' ? CONFIG_PUNTOS.superPote1KG : 500);
             score += pts1kg;
             SFX.powerup();
-            BGM.setSuperMode(true);
-            addFloatingText(`⭐ ¡SÚPER 1KG: ${player.superShotsLeft} TIROS LOCOS! +${pts1kg}`, player.x - 45, player.y - 25, '#facc15');
+            if (currentLevel === 3) {
+              const alreadySuper = player.superMode && player.superPersistent;
+              player.superMode = true;
+              player.superPersistent = true;
+              player.superTimer = 0;
+              player.superShotsLeft = 0;
+              if (alreadySuper) {
+                lives = Math.min(5, lives + 1);
+                addFloatingText(`❤️ ¡1KG: +1 VIDA EXTRA! +${pts1kg}`, player.x - 45, player.y - 25, '#facc15');
+              } else {
+                addFloatingText(`⭐ ¡1KG ACTIVO: +1 VIDA Y TIROS MÚLTIPLES! +${pts1kg}`, player.x - 65, player.y - 25, '#facc15');
+              }
+            } else {
+              player.superMode = true;
+              player.superPersistent = false;
+              player.superTimer = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.duracionSuperPoder) ? CONFIG_JUGADOR.duracionSuperPoder : 360;
+              player.superShotsLeft = (typeof CONFIG_JUGADOR !== 'undefined' && CONFIG_JUGADOR.tirosSuperPoder) ? CONFIG_JUGADOR.tirosSuperPoder : 4;
+              BGM.setSuperMode(true);
+              addFloatingText(`⭐ ¡SÚPER 1KG: ${player.superShotsLeft} TIROS LOCOS! +${pts1kg}`, player.x - 45, player.y - 25, '#facc15');
+            }
             updateHud();
           }
         }
@@ -2910,8 +3027,10 @@
               ctx.fillRect(px + 2, gy + 11, 4, 2);
             }
 
-            // Luminarias baliza de parque LED bajas cada 280px
+            // Luminarias baliza de parque LED bajas cada 280px (evitando superponer con vehículos estacionados)
             for (let lx = gx + 90; lx < gx + gw - 60; lx += 280) {
+              const underVehicle = platforms.some(vp => vp.type === 'vehicleRoof' && lx >= vp.drawX - 10 && lx <= vp.drawX + vp.drawW + 10);
+              if (underVehicle) continue;
               ctx.fillStyle = '#334155';
               ctx.fillRect(lx, gy - 16, 6, 16);
               ctx.fillStyle = '#cbd5e1';
@@ -3259,6 +3378,54 @@
             ctx.lineWidth = 2;
             ctx.strokeRect(plat.x - 1, plat.y - 1, plat.w + 2, plat.h + 2);
           }
+        } else if (plat.type === 'vehicleRoof') {
+          // Vehículos oficiales de Heladería Las Malvinas (Nivel 2: Bici-Carrito y Camioneta Van)
+          const dx = plat.drawX;
+          const dy = plat.drawY;
+          const dw = plat.drawW;
+          const dh = plat.drawH;
+          const isVan = plat.vehicle === 'van';
+          const sprite = isVan ? vanMalvinasImg : biciHeladoImg;
+          const ready = isVan
+            ? (vanMalvinasLoaded || (vanMalvinasImg.complete && vanMalvinasImg.naturalWidth > 0))
+            : (biciHeladoLoaded || (biciHeladoImg.complete && biciHeladoImg.naturalWidth > 0));
+
+          ctx.save();
+          // Sombra de contacto en la vereda del Parque de la Ciudad
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(dx + dw * 0.5, dy + dh + 1, dw * 0.46, 5.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (isVan) {
+            // Haz suave de luz delantera en el paseo nocturno del Superdomo
+            const beamGrad = ctx.createLinearGradient(dx + dw - 6, dy + dh * 0.58, dx + dw + 62, dy + dh * 0.72);
+            beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
+            beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = beamGrad;
+            ctx.beginPath();
+            ctx.moveTo(dx + dw - 6, dy + dh * 0.52);
+            ctx.lineTo(dx + dw + 62, dy + dh * 0.42);
+            ctx.lineTo(dx + dw + 62, dy + dh * 0.94);
+            ctx.lineTo(dx + dw - 6, dy + dh * 0.66);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Halo frío sutil de la vitrina LED y cartel luminoso de la Bici-Heladería
+            const glowAlpha = (0.14 + Math.sin(frameCount * 0.08) * 0.03).toFixed(3);
+            ctx.fillStyle = `rgba(103, 232, 249, ${glowAlpha})`;
+            ctx.beginPath();
+            ctx.ellipse(dx + dw * 0.76, dy + dh * 0.66, 36, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (ready) {
+            ctx.drawImage(sprite, dx, dy, dw, dh);
+          } else {
+            ctx.fillStyle = isVan ? '#f8fafc' : '#1e293b';
+            ctx.fillRect(dx, dy + 16, dw, dh - 16);
+          }
+          ctx.restore();
         }
       }
 

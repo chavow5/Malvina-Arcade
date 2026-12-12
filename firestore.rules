@@ -13,6 +13,7 @@ rules_version = '2';
 //   - verified: bool (required, must equal score <= 49000) - Anti-cheat verification flag
 //   - uid: string (required, 1..128 chars, == request.auth.uid) - Submitter Auth UID
 //   - createdAt: timestamp (required, == request.time) - Server submission timestamp
+//   - playTimeSec: int (optional, 0..36000) - Total active gameplay time in seconds
 //
 // Collection: ranking_privado
 // Document ID: Same ID as ranking_publico/{entryId}
@@ -24,6 +25,7 @@ rules_version = '2';
 //   - verified: bool (required, must equal score <= 49000) - Anti-cheat verification flag
 //   - uid: string (required, 1..128 chars, == request.auth.uid) - Submitter Auth UID
 //   - createdAt: timestamp (required, == request.time) - Server submission timestamp
+//   - playTimeSec: int (optional, 0..36000) - Total active gameplay time in seconds
 //
 // ===============================================================
 
@@ -55,10 +57,14 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
-    // Ensure exact schema: required fields exist and no extraneous fields are allowed
-    function hasExactFields(fields) {
-      return request.resource.data.keys().hasAll(fields)
-        && request.resource.data.keys().hasOnly(fields);
+    // Ensure all required fields are present
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Ensure no extraneous fields exist beyond allowed schema keys
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
     }
 
     // Validate bounded non-empty string field
@@ -77,6 +83,14 @@ service cloud.firestore {
         && data.verified == (data.score <= 49000);
     }
 
+    // Validate optional total gameplay time in seconds (0..36000, i.e. up to 10h)
+    function isValidOptionalPlayTime(data) {
+      return !('playTimeSec' in data)
+        || (data.playTimeSec is int
+          && data.playTimeSec >= 0
+          && data.playTimeSec <= 36000);
+    }
+
     // Validate server-assigned creation timestamp
     function isServerTimestamp(val) {
       return val is timestamp && val == request.time;
@@ -87,17 +101,21 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidPublicEntry(data) {
-      return hasExactFields(['name', 'score', 'verified', 'uid', 'createdAt'])
+      return hasRequiredFields(['name', 'score', 'verified', 'uid', 'createdAt'])
+        && hasOnlyAllowedFields(['name', 'score', 'verified', 'uid', 'createdAt', 'playTimeSec'])
         && isValidBoundedString(data.name, 1, 24)
         && isValidScoreAndVerification(data)
+        && isValidOptionalPlayTime(data)
         && isServerTimestamp(data.createdAt);
     }
 
     function isValidPrivateEntry(data) {
-      return hasExactFields(['name', 'contact', 'score', 'verified', 'uid', 'createdAt'])
+      return hasRequiredFields(['name', 'contact', 'score', 'verified', 'uid', 'createdAt'])
+        && hasOnlyAllowedFields(['name', 'contact', 'score', 'verified', 'uid', 'createdAt', 'playTimeSec'])
         && isValidBoundedString(data.name, 1, 24)
         && isValidBoundedString(data.contact, 2, 40)
         && isValidScoreAndVerification(data)
+        && isValidOptionalPlayTime(data)
         && isServerTimestamp(data.createdAt);
     }
 

@@ -253,6 +253,17 @@
       const currentScore = Math.floor(Number(typeof score !== 'undefined' ? score : 0) || 0);
       const canSubmitScore = currentScore > 0;
       document.getElementById('finalScoreText').textContent = currentScore + ' pts';
+      const elapsedSec = typeof getRunElapsedSeconds === 'function' ? getRunElapsedSeconds() : 0;
+      const finalTimeWrap = document.getElementById('finalTimeWrap');
+      const finalTimeText = document.getElementById('finalTimeText');
+      if (finalTimeWrap && finalTimeText) {
+        if (elapsedSec > 0 && typeof formatPlayTime === 'function') {
+          finalTimeText.textContent = '⏱ ' + formatPlayTime(elapsedSec);
+          finalTimeWrap.style.display = 'inline';
+        } else {
+          finalTimeWrap.style.display = 'none';
+        }
+      }
 
       const couponBox = document.getElementById('couponBox');
       const couponBadge = document.getElementById('couponBadge');
@@ -422,9 +433,11 @@
       }
 
       try {
-        await saveScoreToRanking(name, contact, currentScore);
+        const currentPlayTimeSec = typeof getRunElapsedSeconds === 'function' ? getRunElapsedSeconds() : 0;
+        await saveScoreToRanking(name, contact, currentScore, currentPlayTimeSec);
         if (typeof score !== 'undefined') score = 0;
         if (typeof conesCollected !== 'undefined') conesCollected = 0;
+        if (typeof runElapsedFrames !== 'undefined') runElapsedFrames = 0;
         if (typeof updateHud === 'function') updateHud();
         if (nameInput) nameInput.value = '';
         if (contactInput) contactInput.value = '';
@@ -806,14 +819,28 @@
       });
     }
 
+    function formatPlayTimeCsv(totalSeconds) {
+      if (typeof totalSeconds !== 'number' || !Number.isFinite(totalSeconds) || totalSeconds < 0) return '—';
+      const sec = Math.floor(totalSeconds);
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+      return `${s}s`;
+    }
+
     // Exportar Clientes a Excel (CSV con BOM UTF-8)
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       if (!window.MalvinasDB || !window.MalvinasDB.isAdminLoggedIn()) return;
       const list = getAdminRanking();
-      let csv = '\uFEFFPosicion,Nombre,WhatsApp_o_Instagram,Puntaje,Estado\n';
+      let csv = '\uFEFFPosicion,Nombre,WhatsApp_o_Instagram,Puntaje,Tiempo,Tiempo_Seg,Estado\n';
       list.forEach((item, idx) => {
         const status = item.verified ? 'Verificado' : 'Revisar';
-        csv += `${idx + 1},"${String(item.name || '').replace(/"/g, '""')}","${String(item.contact || '').replace(/"/g, '""')}",${item.score},${status}\n`;
+        const hasTime = typeof item.playTimeSec === 'number' && Number.isFinite(item.playTimeSec) && item.playTimeSec >= 0;
+        const timeStr = hasTime ? formatPlayTimeCsv(item.playTimeSec) : '—';
+        const timeSec = hasTime ? Math.floor(item.playTimeSec) : '';
+        csv += `${idx + 1},"${String(item.name || '').replace(/"/g, '""')}","${String(item.contact || '').replace(/"/g, '""')}",${item.score},"${timeStr}",${timeSec},${status}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -878,6 +905,17 @@
         const pauseScoreText = document.getElementById('pauseScoreText');
         if (pauseScoreText) {
           pauseScoreText.textContent = currentScore + ' pts';
+        }
+        const elapsedSec = typeof getRunElapsedSeconds === 'function' ? getRunElapsedSeconds() : 0;
+        const pauseTimeWrap = document.getElementById('pauseTimeWrap');
+        const pauseTimeText = document.getElementById('pauseTimeText');
+        if (pauseTimeWrap && pauseTimeText) {
+          if (elapsedSec > 0 && typeof formatPlayTime === 'function') {
+            pauseTimeText.textContent = '⏱ ' + formatPlayTime(elapsedSec);
+            pauseTimeWrap.style.display = 'inline';
+          } else {
+            pauseTimeWrap.style.display = 'none';
+          }
         }
         const btnPauseSave = document.getElementById('btnPauseSaveScore');
         if (btnPauseSave) {
@@ -1034,8 +1072,12 @@
         score = (levelNum - 1) * 600;
         conesCollected = 0;
         lives = 3;
+        if (typeof runElapsedFrames !== 'undefined') runElapsedFrames = 0;
       }
       player.superMode = false;
+      player.superPersistent = false;
+      player.superTimer = 0;
+      player.superShotsLeft = 0;
       gameState = 'LOADING';
       buildLevel(levelNum);
       if (window.MalvinasDB && window.MalvinasDB.trackEvent) {
@@ -2167,7 +2209,25 @@
         shoot: document.getElementById('btnRemapShoot'),
         pause: document.getElementById('btnRemapPause')
       };
+      const gamepadConfigCard = document.getElementById('gamepadConfigCard');
+      const btnToggleGamepadPanel = document.getElementById('btnToggleGamepadPanel');
       const btnResetGamepadMap = document.getElementById('btnResetGamepadMap');
+
+      function setGamepadPanelExpanded(expanded) {
+        const isOpen = Boolean(expanded);
+        if (gamepadConfigCard) gamepadConfigCard.classList.toggle('expanded', isOpen);
+        if (btnToggleGamepadPanel) btnToggleGamepadPanel.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (!isOpen) cancelGamepadRemap();
+      }
+
+      if (btnToggleGamepadPanel) {
+        btnToggleGamepadPanel.addEventListener('click', () => {
+          const next = !(gamepadConfigCard && gamepadConfigCard.classList.contains('expanded'));
+          setGamepadPanelExpanded(next);
+          if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+          if (next) updateGamepadUi(getConnectedGamepads(), null);
+        });
+      }
 
       function isBtnPressed(btn) {
         if (!btn) return false;
@@ -2325,6 +2385,7 @@
       if (quickGamepadBadge) {
         quickGamepadBadge.addEventListener('click', () => {
           if (soundEnabled && typeof SFX !== 'undefined' && SFX.blip) SFX.blip();
+          setGamepadPanelExpanded(true);
           if (configModal) configModal.classList.add('active');
           updateGamepadUi(getConnectedGamepads(), null);
         });
@@ -2693,7 +2754,7 @@
           }
 
           if (activeModal.id === 'configModal') {
-            const cfgBtns = Array.from(activeModal.querySelectorAll('button'));
+            const cfgBtns = Array.from(activeModal.querySelectorAll('button')).filter((b) => b.offsetParent !== null && !b.disabled);
             if (backEdge || pauseEdge) {
               menuActionCooldownUntil = now + 260;
               activeModal.classList.remove('active');

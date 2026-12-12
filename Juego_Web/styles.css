@@ -1394,6 +1394,25 @@
       color: var(--text-muted);
       display: block;
     }
+    .rank-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .rank-time {
+      font-family: var(--font-pixel-readable);
+      font-size: 0.72rem;
+      color: #67e8f9;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(103, 232, 249, 0.28);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.3px;
+    }
     .rank-score {
       font-family: var(--font-arcade);
       font-weight: 400;
@@ -1402,6 +1421,19 @@
       letter-spacing: 0.5px;
       white-space: nowrap;
       flex-shrink: 0;
+      text-align: right;
+    }
+    @media (max-width: 480px) {
+      .rank-right {
+        gap: 6px;
+      }
+      .rank-time {
+        font-size: 0.65rem;
+        padding: 2px 5px;
+      }
+      .rank-score {
+        font-size: 0.76rem;
+      }
     }
 
     /* MODALS (REGISTRATION & ADMIN) */
@@ -1433,7 +1465,7 @@
       animation: popIn 0.22s ease-out;
     }
     .modal-box.admin-modal {
-      max-width: 780px;
+      max-width: 840px;
       border-color: var(--accent-cyan);
     }
     @keyframes popIn {
@@ -1573,22 +1605,90 @@
     }
     .gamepad-config-card {
       background: #0f172a;
-      padding: 12px 14px;
+      padding: 10px 14px;
       border-radius: 10px;
       border: 1px solid #334155;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 0;
     }
-    .gamepad-config-header {
+    .gamepad-accordion-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      margin: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
+    }
+    .gamepad-accordion-toggle:hover .gp-accordion-chevron {
+      color: #67e8f9;
+      border-color: #67e8f9;
+    }
+    .gp-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .gp-toggle-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .gp-accordion-chevron {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1;
+      transition: transform 0.2s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .gamepad-config-card.expanded .gp-accordion-chevron {
+      transform: rotate(180deg);
+      color: #4ade80;
+      border-color: #4ade80;
+    }
+    .gamepad-config-body {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(148, 163, 184, 0.28);
+    }
+    .gamepad-config-card.expanded .gamepad-config-body {
+      display: flex;
+    }
+    .gp-body-toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
+    .gp-body-label {
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
     .gp-status-dot {
       width: 10px;
       height: 10px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: #64748b;
       display: inline-block;
@@ -1660,9 +1760,16 @@
     .admin-table-wrap {
       max-height: 300px;
       overflow-y: auto;
+      overflow-x: auto;
       margin: 14px 0;
       border: 1px solid var(--border);
       border-radius: 8px;
+    }
+    .admin-time-val {
+      color: #67e8f9;
+      font-weight: 700;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     table {
       width: 100%;

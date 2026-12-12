@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
 
@@ -202,7 +202,7 @@
   <!-- MODAL: OPCIONES & CONFIGURACIÓN -->
   <div class="modal-overlay" id="configModal">
     <div class="modal-box" style="max-width:560px;">
-      <div class="modal-title">⚙️ Opciones del Arcade</div>
+      <div class="modal-title">⚙️ Opciones</div>
       <div class="modal-sub">Ajustes de juego, niveles y controles:</div>
 
       <div style="display:flex; flex-direction:column; gap:12px; margin:16px 0;">
@@ -243,36 +243,45 @@
           </div>
         </div>
 
-        <!-- Joystick / Gamepad (Detección, Tester en Vivo y Remapeo) -->
-        <div class="gamepad-config-card">
-          <div class="gamepad-config-header">
-            <div style="display:flex; align-items:center; gap:8px;">
+        <!-- Joystick / Gamepad (Desplegable: Detección, Tester en Vivo y Remapeo) -->
+        <div class="gamepad-config-card" id="gamepadConfigCard">
+          <button type="button" class="gamepad-accordion-toggle" id="btnToggleGamepadPanel" aria-expanded="false" aria-controls="gamepadConfigBody">
+            <div class="gp-toggle-left">
               <span class="gp-status-dot" id="gpStatusDot"></span>
-              <strong style="color:#4ade80;">🎮 Joystick / Gamepad</strong>
+              <div class="gp-toggle-title-wrap">
+                <strong style="color:#4ade80;">🎮 Joystick / Gamepad</strong>
+                <span class="gp-status-text" id="gpStatusText">Sin detectar — Conectalo y presioná cualquier botón</span>
+              </div>
             </div>
-            <button type="button" class="btn gp-mini-btn" id="btnResetGamepadMap" title="Restaurar botones automáticos">🔄 Auto</button>
-          </div>
-          <div class="gp-status-text" id="gpStatusText">Sin detectar — Conectalo y presioná cualquier botón</div>
-          <div class="gp-tester-row" aria-label="Probador en vivo de controles">
-            <span class="gp-test-pill" id="gpTestLeft">◀ IZQ</span>
-            <span class="gp-test-pill" id="gpTestRight">DER ▶</span>
-            <span class="gp-test-pill" id="gpTestJump">▲ SALTAR</span>
-            <span class="gp-test-pill" id="gpTestShoot">❄️ TIRO</span>
-            <span class="gp-test-pill" id="gpTestPause">⏸ PAUSA</span>
-          </div>
-          <div class="gp-last-input" id="gpLastInput">💡 Tip: Si Windows reconoce el joystick, tocá un botón con esta ventana activa.</div>
-          <div class="gp-remap-grid">
-            <div class="gp-remap-item">
-              <span>Saltar: <strong id="gpBindJumpLabel">Automático</strong></span>
-              <button type="button" class="btn btn-cyan gp-mini-btn" id="btnRemapJump">Cambiar</button>
+            <span class="gp-accordion-chevron" id="gpAccordionChevron" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="gamepad-config-body" id="gamepadConfigBody">
+            <div class="gp-body-toolbar">
+              <span class="gp-body-label">Probador y botones:</span>
+              <button type="button" class="btn gp-mini-btn" id="btnResetGamepadMap" title="Restaurar botones automáticos">🔄 Auto</button>
             </div>
-            <div class="gp-remap-item">
-              <span>Disparar: <strong id="gpBindShootLabel">Automático</strong></span>
-              <button type="button" class="btn btn-pink gp-mini-btn" id="btnRemapShoot">Cambiar</button>
+            <div class="gp-tester-row" aria-label="Probador en vivo de controles">
+              <span class="gp-test-pill" id="gpTestLeft">◀ IZQ</span>
+              <span class="gp-test-pill" id="gpTestRight">DER ▶</span>
+              <span class="gp-test-pill" id="gpTestJump">▲ SALTAR</span>
+              <span class="gp-test-pill" id="gpTestShoot">❄️ TIRO</span>
+              <span class="gp-test-pill" id="gpTestPause">⏸ PAUSA</span>
             </div>
-            <div class="gp-remap-item">
-              <span>Pausa: <strong id="gpBindPauseLabel">Automático</strong></span>
-              <button type="button" class="btn gp-mini-btn" id="btnRemapPause">Cambiar</button>
+            <div class="gp-last-input" id="gpLastInput">💡 Tip: Si Windows reconoce el joystick, tocá un botón con esta ventana activa.</div>
+            <div class="gp-remap-grid">
+              <div class="gp-remap-item">
+                <span>Saltar: <strong id="gpBindJumpLabel">Automático</strong></span>
+                <button type="button" class="btn btn-cyan gp-mini-btn" id="btnRemapJump">Cambiar</button>
+              </div>
+              <div class="gp-remap-item">
+                <span>Disparar: <strong id="gpBindShootLabel">Automático</strong></span>
+                <button type="button" class="btn btn-pink gp-mini-btn" id="btnRemapShoot">Cambiar</button>
+              </div>
+              <div class="gp-remap-item">
+                <span>Pausa: <strong id="gpBindPauseLabel">Automático</strong></span>
+                <button type="button" class="btn gp-mini-btn" id="btnRemapPause">Cambiar</button>
+              </div>
             </div>
           </div>
         </div>
@@ -297,7 +306,7 @@
   <div class="modal-overlay" id="pauseModal">
     <div class="modal-box" style="max-width:440px; text-align:center;">
       <div class="modal-title">⏸ Juego en Pausa</div>
-      <div class="modal-sub">Llevás <strong id="pauseScoreText" style="color:var(--accent-yellow);font-size:1.05rem;">0 pts</strong>. Podés continuar o cargar tus puntos en el ranking semanal.</div>
+      <div class="modal-sub">Llevás <strong id="pauseScoreText" style="color:var(--accent-yellow);font-size:1.05rem;">0 pts</strong><span id="pauseTimeWrap" style="display:none;"> · <strong id="pauseTimeText" style="color:#67e8f9;">⏱ 0:00</strong></span>. Podés continuar o cargar tus puntos en el ranking semanal.</div>
       <div class="modal-actions" style="flex-direction:column; gap:10px; margin-top:18px;">
         <button type="button" class="btn btn-pink" id="btnResumeGame" style="width:100%;">▶ Continuar Partida</button>
         <button type="button" class="btn btn-cyan" id="btnPauseSaveScore" style="width:100%;">🏆 Cargar tus Puntos</button>
@@ -309,7 +318,7 @@
   <div class="modal-overlay" id="registerModal">
     <div class="modal-box">
       <div class="modal-title" id="modalTitle">🎉 ¡Partida Terminada!</div>
-      <div class="modal-sub">Lograste <strong id="finalScoreText" style="color:var(--accent-yellow);font-size:1.1rem;">0</strong> puntos en Heladería Las Malvinas.</div>
+      <div class="modal-sub">Lograste <strong id="finalScoreText" style="color:var(--accent-yellow);font-size:1.1rem;">0 pts</strong><span id="finalTimeWrap" style="display:none;"> en <strong id="finalTimeText" style="color:#67e8f9;">⏱ 0:00</strong></span> en Heladería Las Malvinas.</div>
 
       <div class="coupon-box visible" id="couponBox">
         <span id="couponBadge" style="font-weight:bold;color:#facc15;display:block;margin-bottom:6px;">🏆 ¡CARGÁ TUS PUNTOS SEMANALES!</span>
@@ -431,6 +440,7 @@
               <th>Nombre</th>
               <th>WhatsApp / Instagram</th>
               <th>Puntaje</th>
+              <th>Tiempo</th>
               <th>Validación</th>
               <th>Acción</th>
             </tr>
@@ -525,12 +535,12 @@
   <script src="edicion.js"></script>
 
   <!-- 2. PARTE DE LÓGICA: Motor de física, colisiones, renderizado y audio -->
-  <script src="logica.js?v=24"></script>
+  <script src="logica.js?v=29"></script>
 
   <!-- 3. PARTE DE JUEGO: Bucle principal, pantallas, controles y modales -->
-  <script src="juego.js?v=12"></script>
+  <script src="juego.js?v=15"></script>
 
   <!-- 4. SERVICIO FIREBASE: Ranking en vivo (Firestore) y Login Admin (Firebase Auth) -->
-  <script type="module" src="firebase-service.js?v=11"></script>
+  <script type="module" src="firebase-service.js?v=12"></script>
 </body>
 </html>

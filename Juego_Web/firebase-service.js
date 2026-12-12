@@ -53,6 +53,21 @@ const PUBLIC_COLLECTION = 'ranking_publico';
 const PRIVATE_COLLECTION = 'ranking_privado';
 const MAX_ALLOWED_SCORE = 70000;
 const VERIFIED_SCORE_LIMIT = 49000;
+const MAX_ALLOWED_PLAY_TIME_SEC = 36000;
+
+function normalizePlayTime(val) {
+  if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) return null;
+  return Math.min(MAX_ALLOWED_PLAY_TIME_SEC, Math.floor(val));
+}
+
+function sortByScoreAndTime(a, b) {
+  if (b.score !== a.score) return b.score - a.score;
+  const aHas = typeof a.playTimeSec === 'number';
+  const bHas = typeof b.playTimeSec === 'number';
+  if (aHas && bHas && a.playTimeSec !== b.playTimeSec) return a.playTimeSec - b.playTimeSec;
+  if (aHas !== bHas) return aHas ? -1 : 1;
+  return 0;
+}
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -162,11 +177,13 @@ function subscribePublicRanking() {
             id: docSnap.id,
             name: d.name || 'Jugador',
             score: typeof d.score === 'number' ? d.score : 0,
+            playTimeSec: normalizePlayTime(d.playTimeSec),
             verified: Boolean(d.verified),
             createdAt: d.createdAt || null
           };
         })
-        .filter((entry) => entry.score > 0);
+        .filter((entry) => entry.score > 0)
+        .sort(sortByScoreAndTime);
       publicLoaded = true;
       connectionError = null;
       notifyUi();
@@ -190,17 +207,20 @@ function subscribeAdminRanking() {
   unsubAdmin = onSnapshot(
     q,
     (snapshot) => {
-      adminRanking = snapshot.docs.map((docSnap) => {
-        const d = docSnap.data();
-        return {
-          id: docSnap.id,
-          name: d.name || 'Jugador',
-          contact: d.contact || '',
-          score: typeof d.score === 'number' ? d.score : 0,
-          verified: Boolean(d.verified),
-          createdAt: d.createdAt || null
-        };
-      });
+      adminRanking = snapshot.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: docSnap.id,
+            name: d.name || 'Jugador',
+            contact: d.contact || '',
+            score: typeof d.score === 'number' ? d.score : 0,
+            playTimeSec: normalizePlayTime(d.playTimeSec),
+            verified: Boolean(d.verified),
+            createdAt: d.createdAt || null
+          };
+        })
+        .sort(sortByScoreAndTime);
       adminLoaded = true;
       notifyUi();
     },
@@ -277,11 +297,12 @@ onAuthStateChanged(auth, async (user) => {
   notifyUi();
 });
 
-async function submitScore(name, contact, score) {
+async function submitScore(name, contact, score, playTimeSec = null) {
   const user = await ensureAuthenticated();
   const cleanName = String(name || '').trim().slice(0, 24);
   const cleanContact = String(contact || '').trim().slice(0, 40);
   const cleanScore = Math.max(0, Math.min(MAX_ALLOWED_SCORE, Math.floor(Number(score) || 0)));
+  const cleanPlayTimeSec = normalizePlayTime(playTimeSec);
 
   if (cleanScore <= 0) {
     throw new Error('Necesitás sumar al menos 1 punto para cargar tu récord.');
@@ -297,26 +318,37 @@ async function submitScore(name, contact, score) {
   const entryRef = doc(collection(db, PUBLIC_COLLECTION));
   const entryId = entryRef.id;
 
-  const batch = writeBatch(db);
-  batch.set(doc(db, PUBLIC_COLLECTION, entryId), {
+  const publicPayload = {
     name: cleanName,
     score: cleanScore,
     verified,
     uid: user.uid,
     createdAt: serverTimestamp()
-  });
-  batch.set(doc(db, PRIVATE_COLLECTION, entryId), {
+  };
+  const privatePayload = {
     name: cleanName,
     contact: cleanContact,
     score: cleanScore,
     verified,
     uid: user.uid,
     createdAt: serverTimestamp()
-  });
+  };
+  if (cleanPlayTimeSec !== null) {
+    publicPayload.playTimeSec = cleanPlayTimeSec;
+    privatePayload.playTimeSec = cleanPlayTimeSec;
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, PUBLIC_COLLECTION, entryId), publicPayload);
+  batch.set(doc(db, PRIVATE_COLLECTION, entryId), privatePayload);
 
   await batch.commit();
-  trackEvent('post_score', { score: cleanScore, verified });
-  return { id: entryId, score: cleanScore, verified };
+  trackEvent('post_score', {
+    score: cleanScore,
+    verified,
+    ...(cleanPlayTimeSec !== null ? { play_time_sec: cleanPlayTimeSec } : {})
+  });
+  return { id: entryId, score: cleanScore, playTimeSec: cleanPlayTimeSec, verified };
 }
 
 function mapAuthError(err) {
@@ -350,17 +382,20 @@ async function loginAdmin(password) {
     // Esperar una lectura inicial rápida si aún no cargó el snapshot
     if (!adminLoaded) {
       const snap = await getDocs(query(collection(db, PRIVATE_COLLECTION), orderBy('score', 'desc'), limit(500)));
-      adminRanking = snap.docs.map((docSnap) => {
-        const d = docSnap.data();
-        return {
-          id: docSnap.id,
-          name: d.name || 'Jugador',
-          contact: d.contact || '',
-          score: typeof d.score === 'number' ? d.score : 0,
-          verified: Boolean(d.verified),
-          createdAt: d.createdAt || null
-        };
-      });
+      adminRanking = snap.docs
+        .map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: docSnap.id,
+            name: d.name || 'Jugador',
+            contact: d.contact || '',
+            score: typeof d.score === 'number' ? d.score : 0,
+            playTimeSec: normalizePlayTime(d.playTimeSec),
+            verified: Boolean(d.verified),
+            createdAt: d.createdAt || null
+          };
+        })
+        .sort(sortByScoreAndTime);
       adminLoaded = true;
     }
     notifyUi();

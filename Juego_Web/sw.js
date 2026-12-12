@@ -1,17 +1,19 @@
-const CACHE_NAME = 'malvinas-arcade-v28';
+const CACHE_NAME = 'malvinas-arcade-v34';
 const CORE_ASSETS = [
   '/',
   '/index.html',
-  '/styles.css?v=10',
+  '/styles.css?v=12',
   '/edicion.js',
-  '/logica.js?v=24',
-  '/juego.js?v=12',
-  '/firebase-service.js?v=11',
+  '/logica.js?v=29',
+  '/juego.js?v=15',
+  '/firebase-service.js?v=12',
   '/manifest.webmanifest',
   '/logo_heladeria_malvinas.png',
   '/sprites/cucurucho_pixel.png?v=2',
   '/sprites/cucurucho_dorado_pixel.png',
   '/sprites/sucursal_malvinas.png',
+  '/sprites/van_malvinas.png',
+  '/sprites/bici_helado_malvinas.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png'
 ];
